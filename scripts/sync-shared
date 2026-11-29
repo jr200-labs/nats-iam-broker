@@ -122,6 +122,21 @@ fetch_workflow() {
         rm -f "$staged"
         return 1
     fi
+    if [[ "$workflow" = ci-docker || "$workflow" = ci-docker-seed ]]; then
+        local timeout
+        timeout=$(yq -r '.["docker-ci-timeout-minutes"] // 0' "$CONFIG") || return 1
+        if [[ ! "$timeout" =~ ^(0|[1-9][0-9]*)$ ]] || (( timeout > 360 )); then
+            warn "docker-ci-timeout-minutes must be between 0 and 360"
+            rm -f "$staged"
+            return 1
+        fi
+        if (( timeout > 0 )); then
+            TIMEOUT_MINUTES="$timeout" yq -i '.jobs.ci.with.["timeout-minutes"] = env(TIMEOUT_MINUTES)' "$staged" || return 1
+        fi
+        if [[ "$workflow" = ci-docker ]] && yq -e '.["docker-ci-ghcr-read"] == true' "$CONFIG" >/dev/null; then
+            yq -i '.permissions.packages = "read" | .jobs.ci.uses = "jr200-labs/github-action-templates/.github/workflows/ci_docker_ghcr.yaml@master"' "$staged" || return 1
+        fi
+    fi
     if [ "$workflow" = renovate ]; then
         cron=$(renovate_cron) || { rm -f "$staged"; return 1; }
         if ! RENOVATE_CRON="$cron" yq -i '.on.schedule = [{"cron": strenv(RENOVATE_CRON)}]' "$staged"; then

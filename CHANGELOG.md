@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.2](https://github.com/jr200-labs/nats-iam-broker/compare/v1.8.1...v1.8.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jr200-labs/github-action-templates to shared-v0.1.107 ([#153](https://github.com/jr200-labs/nats-iam-broker/issues/153)) ([c4d51d0](https://github.com/jr200-labs/nats-iam-broker/commit/c4d51d0f83737805a7da1807e12759afa0bb9917))
+* **deps:** update dependency jr200-labs/github-action-templates to shared-v0.1.115 ([#156](https://github.com/jr200-labs/nats-iam-broker/issues/156)) ([865c22a](https://github.com/jr200-labs/nats-iam-broker/commit/865c22af9e1839a2e6727b890c6736e081171109))
+* resolve auth callout limits explicitly ([#154](https://github.com/jr200-labs/nats-iam-broker/issues/154)) ([fef9a0a](https://github.com/jr200-labs/nats-iam-broker/commit/fef9a0a9cbef1db77ad4f875c12fb0b95a96c24f))
+
 ## [1.8.1](https://github.com/jr200-labs/nats-iam-broker/compare/v1.8.0...v1.8.1) (2026-11-26)
 
 

@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/goccy/go-yaml"
 	"github.com/nats-io/jwt/v2"
 	"github.com/nats-io/nkeys"
 	"github.com/stretchr/testify/assert"
@@ -580,4 +581,46 @@ func TestLookupUserAccount_WithExprCache(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "Acc1", account)
 	})
+}
+
+func TestBindingResourceLimits(t *testing.T) {
+	var cfg Config
+	require.NoError(t, yaml.Unmarshal([]byte(`
+rbac:
+  roles:
+    - name: permission-only
+    - name: legacy-ceiling
+      limits:
+        subs: 4
+        payload: 65536
+    - name: unlimited
+      limits:
+        subs: -1
+  role_binding:
+    - roles: [permission-only]
+    - roles: [legacy-ceiling, unlimited, permission-only]
+      limits:
+        subs: 8
+        data: 0
+`), &cfg))
+
+	_, defaults, err := cfg.resolveBindingPolicy(cfg.Rbac.RoleBinding[0])
+	require.NoError(t, err)
+	assert.Equal(t, jwt.NatsLimits{Subs: -1, Data: -1, Payload: -1}, defaults.NatsLimits)
+
+	binding := cfg.Rbac.RoleBinding[1]
+	expected := jwt.NatsLimits{Subs: 4, Data: 0, Payload: 65536}
+	_, limits, err := cfg.resolveBindingPolicy(binding)
+	require.NoError(t, err)
+	assert.Equal(t, expected, limits.NatsLimits)
+
+	binding.Roles = []string{"permission-only", "unlimited", "legacy-ceiling"}
+	_, limits, err = cfg.resolveBindingPolicy(binding)
+	require.NoError(t, err)
+	assert.Equal(t, expected, limits.NatsLimits)
+
+	binding.Roles = []string{"permission-only"}
+	_, limits, err = cfg.resolveBindingPolicy(binding)
+	require.NoError(t, err)
+	assert.Equal(t, jwt.NatsLimits{Subs: 8, Data: 0, Payload: -1}, limits.NatsLimits)
 }

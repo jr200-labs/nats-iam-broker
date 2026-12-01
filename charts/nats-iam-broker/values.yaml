@@ -263,7 +263,7 @@ config:
     #        max_msgs: 1   # Max messages allowed in a single response
     #        exp: 1h       # How long a response permission remains valid
     #
-    #    # NATS account limits applied to the user JWT.
+    #    # Legacy role ceilings. Prefer limits on the identity binding.
     #    limits:
     #      data: 65536     # Max data in bytes
 
@@ -276,6 +276,12 @@ config:
     #
     #    # Override token_max_expiration for this specific binding.
     #    token_max_expiration: 24h
+    #
+    #    # Optional ceilings on the issued user JWT. Omit a field or use -1
+    #    # to add no ceiling. Zero is an explicit cap. Legacy role ceilings
+    #    # still apply, and the lowest configured cap wins regardless of order.
+    #    limits:
+    #      subs: 32
     #
     #    # Match criteria. Each entry tests a claim from the IDP token.
     #    # With best_match strategy, more matching criteria = higher priority.

@@ -256,7 +256,8 @@ func TestScopedConfigurationRefusals(t *testing.T) {
 	cfg.Rbac.Roles = []Role{{Name: "role", Permissions: Permissions{Pub: jwt.Permission{Allow: jwt.StringList{"test.>"}}}}}
 	require.Error(t, cfg.validateScopedAccounts())
 	cfg.Rbac.Roles[0].Permissions = Permissions{}
-	cfg.Rbac.Roles[0].Limits.NatsLimits.Payload = 1
+	payloadLimit := int64(1)
+	cfg.Rbac.Roles[0].Limits.ResourceLimits.Payload = &payloadLimit
 	require.Error(t, cfg.validateScopedAccounts())
 }
 

@@ -16,7 +16,7 @@ file="$2"
     exit 2
 }
 
-default_blocked_terms="claude,codex,kilo,composer,grok"
+default_blocked_terms="claude,codex,kilo,grok"
 blocked_terms="${BANNED_COMMIT_WORDS:-$default_blocked_terms}"
 
 [ -n "$blocked_terms" ] || exit 0

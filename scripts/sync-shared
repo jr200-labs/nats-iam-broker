@@ -123,7 +123,18 @@ fetch_workflow() {
         return 1
     fi
     if [[ "$workflow" = ci-docker || "$workflow" = ci-docker-seed ]]; then
-        local timeout
+        local timeout ignored event
+        ignored=$(yq -o=json -I=0 '.["docker-ci-paths-ignore"] // []' "$CONFIG") || return 1
+        if [[ "$ignored" != '[]' ]]; then
+            if ! printf '%s\n' "$ignored" | yq -e 'tag == "!!seq" and (map(select(tag != "!!str" or . == "")) | length == 0)' >/dev/null; then
+                warn "docker-ci-paths-ignore must be a list of nonempty path patterns"
+                rm -f "$staged"
+                return 1
+            fi
+            event=pull_request
+            [[ "$workflow" != ci-docker-seed ]] || event=push
+            EVENT="$event" IGNORED="$ignored" yq -i '.on[strenv(EVENT)].paths-ignore = (strenv(IGNORED) | from_json)' "$staged" || return 1
+        fi
         timeout=$(yq -r '.["docker-ci-timeout-minutes"] // 0' "$CONFIG") || return 1
         if [[ ! "$timeout" =~ ^(0|[1-9][0-9]*)$ ]] || (( timeout > 360 )); then
             warn "docker-ci-timeout-minutes must be between 0 and 360"

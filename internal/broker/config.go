@@ -319,8 +319,17 @@ func (cm *ConfigManager) GetConfig(mappings map[string]interface{}) (*Config, er
 		}
 	}
 
+	for _, role := range cfg.Rbac.Roles {
+		if err := role.Limits.ResourceLimits.validate(); err != nil {
+			return nil, fmt.Errorf("role %q: %w", role.Name, err)
+		}
+	}
+
 	// Warn about role bindings with missing account or roles
 	for i, rb := range cfg.Rbac.RoleBinding {
+		if err := rb.Limits.validate(); err != nil {
+			return nil, fmt.Errorf("role binding %d: %w", i, err)
+		}
 		if rb.Account == "" {
 			zap.L().Warn("role binding has empty 'user_account' — auth requests matching this binding will fail",
 				zap.Int("binding_index", i),

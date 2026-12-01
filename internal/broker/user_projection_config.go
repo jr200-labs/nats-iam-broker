@@ -85,6 +85,9 @@ func (c *Config) validateScopedAccounts() error {
 		if !scoped[binding.Account] {
 			continue
 		}
+		if binding.Limits != (ResourceLimits{}) {
+			return fmt.Errorf("scoped binding limits must be set on the signing key template")
+		}
 		for _, name := range binding.Roles {
 			role, err := c.lookupRole(name)
 			if err != nil {

@@ -202,6 +202,7 @@ func TestBuildUserClaims_EndToEnd(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "test-account", decoded.Audience)
 		assert.Equal(t, "signed-user", decoded.Name)
+		assert.Equal(t, jwt.NatsLimits{Subs: -1, Data: -1, Payload: -1}, decoded.Limits.NatsLimits)
 		assert.Equal(t, f.userPub, decoded.Subject)
 		assert.Contains(t, decoded.Permissions.Pub.Allow, "test.>")
 	})

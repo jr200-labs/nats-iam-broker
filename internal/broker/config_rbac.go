@@ -132,10 +132,11 @@ type UserAccountInfo struct {
 }
 
 type RoleBinding struct {
-	Account        string   `yaml:"user_account"`
-	Roles          []string `yaml:"roles"`
-	TokenMaxExpiry Duration `yaml:"token_max_expiration"`
-	Match          []Match  `yaml:"match"`
+	Limits         ResourceLimits `yaml:"limits,omitempty"`
+	Account        string         `yaml:"user_account"`
+	Roles          []string       `yaml:"roles"`
+	TokenMaxExpiry Duration       `yaml:"token_max_expiration"`
+	Match          []Match        `yaml:"match"`
 }
 
 type Match struct {
@@ -165,8 +166,39 @@ type ResponsePermission struct {
 }
 
 type Limits struct {
-	UserLimits jwt.UserLimits `yaml:",inline"`
-	NatsLimits jwt.NatsLimits `yaml:",inline"`
+	UserLimits     jwt.UserLimits `yaml:",inline"`
+	ResourceLimits ResourceLimits `yaml:",inline"`
+}
+
+// ResourceLimits keeps omitted values distinct from explicit zero. Limits on
+// legacy roles and on the selected binding compose as independent ceilings.
+type ResourceLimits struct {
+	Subs    *int64 `yaml:"subs,omitempty"`
+	Data    *int64 `yaml:"data,omitempty"`
+	Payload *int64 `yaml:"payload,omitempty"`
+}
+
+func (l ResourceLimits) constrain(effective *jwt.NatsLimits) {
+	apply := func(current *int64, limit *int64) {
+		if limit != nil && *limit != jwt.NoLimit && (*current == jwt.NoLimit || *limit < *current) {
+			*current = *limit
+		}
+	}
+	apply(&effective.Subs, l.Subs)
+	apply(&effective.Data, l.Data)
+	apply(&effective.Payload, l.Payload)
+}
+
+func (l ResourceLimits) validate() error {
+	for _, field := range []struct {
+		name  string
+		value *int64
+	}{{"subs", l.Subs}, {"data", l.Data}, {"payload", l.Payload}} {
+		if field.value != nil && *field.value < jwt.NoLimit {
+			return fmt.Errorf("%s limit must be -1 or greater", field.name)
+		}
+	}
+	return nil
 }
 
 // loadOrCompileExpr returns a compiled expr program, using the cache if available.
@@ -361,7 +393,7 @@ func (c *Config) lookupUserAccount(context map[string]interface{}) (string, *jwt
 					zap.String("role_binding_account", roleBinding.Account),
 					zap.Strings("matched_on", currentMatchedOn))
 
-				permissions, limits, err := c.collateRoles(roleBinding.Roles)
+				permissions, limits, err := c.resolveBindingPolicy(roleBinding)
 				if err != nil {
 					return "", nil, nil, Duration{}, err
 				}
@@ -387,7 +419,7 @@ func (c *Config) lookupUserAccount(context map[string]interface{}) (string, *jwt
 			}
 
 			if updateBestMatch {
-				permissions, limits, err := c.collateRoles(roleBinding.Roles)
+				permissions, limits, err := c.resolveBindingPolicy(roleBinding)
 				if err != nil {
 					return "", nil, nil, Duration{}, err
 				}
@@ -414,7 +446,7 @@ func (c *Config) lookupUserAccount(context map[string]interface{}) (string, *jwt
 			zap.L().Debug("no strict match found, using fallback role binding",
 				zap.Int("binding_index", fallbackIndex),
 				zap.String("role_binding_account", fallbackBinding.Account))
-			permissions, limits, err := c.collateRoles(fallbackBinding.Roles)
+			permissions, limits, err := c.resolveBindingPolicy(*fallbackBinding)
 			if err != nil {
 				return "", nil, nil, Duration{}, err
 			}
@@ -429,7 +461,7 @@ func (c *Config) lookupUserAccount(context map[string]interface{}) (string, *jwt
 			zap.L().Debug("no best_match found, using fallback role binding",
 				zap.Int("binding_index", fallbackIndex),
 				zap.String("role_binding_account", fallbackBinding.Account))
-			permissions, limits, err := c.collateRoles(fallbackBinding.Roles)
+			permissions, limits, err := c.resolveBindingPolicy(*fallbackBinding)
 			if err != nil {
 				return "", nil, nil, Duration{}, err
 			}
@@ -448,7 +480,7 @@ func (c *Config) lookupUserAccount(context map[string]interface{}) (string, *jwt
 	return bestMatch.account, bestMatch.permissions, bestMatch.limits, bestMatch.maxExpiry, nil
 }
 
-func (c *Config) collateRoles(roles []string) (*jwt.Permissions, *jwt.Limits, error) {
+func (c *Config) resolveBindingPolicy(binding RoleBinding) (*jwt.Permissions, *jwt.Limits, error) {
 	allPermissions := jwt.Permissions{
 		Resp: &jwt.ResponsePermission{
 			Expires: 0,
@@ -469,7 +501,7 @@ func (c *Config) collateRoles(roles []string) (*jwt.Permissions, *jwt.Limits, er
 		},
 	}
 
-	for _, roleName := range roles {
+	for _, roleName := range binding.Roles {
 		role, err := c.lookupRole(roleName)
 		if err != nil {
 			return nil, nil, err
@@ -484,6 +516,8 @@ func (c *Config) collateRoles(roles []string) (*jwt.Permissions, *jwt.Limits, er
 		collatePermissions(&allPermissions, &role.Permissions)
 		collateLimits(&allLimits, &role.Limits)
 	}
+
+	binding.Limits.constrain(&allLimits.NatsLimits)
 
 	zap.L().Debug("collated roles",
 		zap.String("permissions", string(internal.IgnoreError(json.Marshal(allPermissions)))),
@@ -501,9 +535,7 @@ func collateLimits(base *jwt.Limits, other *Limits) {
 	base.UserLimits.Times = other.UserLimits.Times
 	base.UserLimits.Locale = other.UserLimits.Locale
 
-	base.NatsLimits.Subs = other.NatsLimits.Subs
-	base.NatsLimits.Data = other.NatsLimits.Data
-	base.NatsLimits.Payload = other.NatsLimits.Payload
+	other.ResourceLimits.constrain(&base.NatsLimits)
 }
 
 func collatePermissions(base *jwt.Permissions, other *Permissions) {

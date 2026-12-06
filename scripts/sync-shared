@@ -267,7 +267,7 @@ cleanup_legacy_commitlint() {
 
 has_resolved_workflow() {
     local workflow="$1"
-    echo "$WORKFLOWS" | grep -qx "$workflow"
+    grep -Fqx -- "$workflow" <<<"$WORKFLOWS"
 }
 
 enforce_release_config_policy() {
@@ -544,7 +544,7 @@ case "$MODE" in
             if [[ "$name" == bespoke_* ]]; then
                 continue
             fi
-            if ! echo "$WORKFLOWS" | grep -qx "$name"; then
+            if ! has_resolved_workflow "$name"; then
                 echo "unexpected workflow: $f (not in resolved set; rename to bespoke_*.yaml or remove)"
                 rc=1
             fi

@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.9.0](https://github.com/jr200-labs/nats-iam-broker/compare/v1.8.2...v1.9.0) (2026-12-16)
+
+
+### Features
+
+* **user-projection:** add device proof and registry ([#168](https://github.com/jr200-labs/nats-iam-broker/issues/168)) ([b60ab8a](https://github.com/jr200-labs/nats-iam-broker/commit/b60ab8a68f50dded3fb83484774c59d1c79773ab))
+
+
+### Bug Fixes
+
+* **auth:** surface request overload and test shutdown ([#170](https://github.com/jr200-labs/nats-iam-broker/issues/170)) ([f887f34](https://github.com/jr200-labs/nats-iam-broker/commit/f887f34efe92f05dd794495c3256074f5519d9f1))
+* **ci:** use shared GAT workflows for docs and integration tests ([#171](https://github.com/jr200-labs/nats-iam-broker/issues/171)) ([ee3d702](https://github.com/jr200-labs/nats-iam-broker/commit/ee3d702343b985e5011976dd718dea9b962c4084))
+* **deps:** lock file maintenance ([#163](https://github.com/jr200-labs/nats-iam-broker/issues/163)) ([cc77146](https://github.com/jr200-labs/nats-iam-broker/commit/cc771460c506592d5a668b2399432c069c7286af))
+* **deps:** update all non-major dependencies ([#159](https://github.com/jr200-labs/nats-iam-broker/issues/159)) ([94ef3dc](https://github.com/jr200-labs/nats-iam-broker/commit/94ef3dc2ca4d097236fec42b56e87fef56a81f6d))
+* **deps:** update all non-major dependencies ([#161](https://github.com/jr200-labs/nats-iam-broker/issues/161)) ([ba930b1](https://github.com/jr200-labs/nats-iam-broker/commit/ba930b1acb6e58bbe4a93763ecdff42edb81b7c5))
+* **deps:** update dependency jr200-labs/github-action-templates to shared-v0.1.116 ([#158](https://github.com/jr200-labs/nats-iam-broker/issues/158)) ([d699c05](https://github.com/jr200-labs/nats-iam-broker/commit/d699c05619820fe67c5c9a1c1d8a427c4ef38e3d))
+* **deps:** update dependency jr200-labs/github-action-templates to shared-v0.1.117 ([#162](https://github.com/jr200-labs/nats-iam-broker/issues/162)) ([7795270](https://github.com/jr200-labs/nats-iam-broker/commit/7795270127e993fe8e4bd3aaf8206f8500da9cc2))
+* **deps:** update dependency jr200-labs/github-action-templates to shared-v0.1.142 ([#165](https://github.com/jr200-labs/nats-iam-broker/issues/165)) ([0523d5d](https://github.com/jr200-labs/nats-iam-broker/commit/0523d5de17204c3eba5ad07f59cd640fbd22b144))
+* **deps:** update module github.com/nats-io/nats-server/v2 to v2.15.4 ([#166](https://github.com/jr200-labs/nats-iam-broker/issues/166)) ([e3a434b](https://github.com/jr200-labs/nats-iam-broker/commit/e3a434b00b3c476c9d2e8216ea0ba54d2556c894))
+* **deps:** update peter-evans/create-pull-request action to v8.1.4 ([#164](https://github.com/jr200-labs/nats-iam-broker/issues/164)) ([ba370ae](https://github.com/jr200-labs/nats-iam-broker/commit/ba370ae8dc711fbbefc2bddd69ae095bf4e4abde))
+* **deps:** update peter-evans/create-pull-request action to v8.1.4 ([#167](https://github.com/jr200-labs/nats-iam-broker/issues/167)) ([2f02003](https://github.com/jr200-labs/nats-iam-broker/commit/2f02003c12ebee931f0752cc1a456903711ca3f7))
+* **user-projection:** isolate slow device registry reads ([#169](https://github.com/jr200-labs/nats-iam-broker/issues/169)) ([e0eef1d](https://github.com/jr200-labs/nats-iam-broker/commit/e0eef1de09c90d3fd4187c7d336c87e154be6130))
+
 ## [1.8.2](https://github.com/jr200-labs/nats-iam-broker/compare/v1.8.1...v1.8.2) (2026-12-01)
 
 

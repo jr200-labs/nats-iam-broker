@@ -1,5 +1,185 @@
 [
   {
+    "objectID": "role-binding.html",
+    "href": "role-binding.html",
+    "title": "Role Binding & Matching",
+    "section": "",
+    "text": "Role bindings determine which NATS account, roles, permissions, and limits are assigned to a user based on the claims in their IdP JWT. Each role binding specifies a set of match criteria and the resulting user_account and roles.",
+    "crumbs": [
+      "Home",
+      "Configuration",
+      "Role Binding & Matching"
+    ]
+  },
+  {
+    "objectID": "role-binding.html#match-types",
+    "href": "role-binding.html#match-types",
+    "title": "Role Binding & Matching",
+    "section": "Match Types",
+    "text": "Match Types\nThere are three types of match criteria. Each match entry should use exactly one of these:\n\nClaim-Based Matching (claim + value)\nMatches a specific claim key against an expected value. Supports:\n\nString equality: the claim value equals the match value\nArray membership: the match value is found in a claim that is an array\nMap key existence: the match value exists as a key in a claim that is a map\n\nrole_binding:\n  - user_account: APP1\n    match:\n      - { claim: email, value: \"admin@example.com\" }\n      - { claim: groups, value: \"developers\" }\n    roles:\n      - admin-role\n\n\nPermission-Based Matching (permission)\nChecks if a specific string exists in the JWT’s permissions field (which can be a string or an array of strings):\nrole_binding:\n  - user_account: APP1\n    match:\n      - { permission: \"nats:account:admin\" }\n    roles:\n      - admin-role\n\n\nExpression-Based Matching (expr)\nUses expr-lang/expr to evaluate a boolean expression against the full claims context. This is the most flexible match type and supports complex logic:\nrole_binding:\n  - user_account: APP1\n    match:\n      - expr: 'email endsWith \"@example.com\" && \"admin\" in groups'\n    roles:\n      - admin-role\n\n  - user_account: APP2\n    match:\n      - expr: 'preferred_username == \"service-bot\" || client_id == \"NATS_SERVICE_KEY\"'\n    roles:\n      - service-role\nCommon expr-lang operators and functions:\n\n==, !=, &gt;, &lt;, &gt;=, &lt;= – comparison\n&&, ||, ! – logical\nin – membership (e.g., \"admin\" in groups)\ncontains – substring or element check (e.g., email contains \"@example.com\")\nstartsWith, endsWith – string prefix/suffix\nmatches – regex matching (e.g., email matches \".*@example\\\\.(com|org)\")\n\nAll claims listed in JWT Claims are accessible by name in expressions.\n\n\nCombining Match Types\nMatch criteria can be combined within a single binding. All match types can be mixed freely:\nrole_binding:\n  - user_account: APP1\n    match:\n      - { claim: aud, value: \"my-app\" }\n      - { permission: \"nats:write\" }\n      - expr: '\"engineering\" in groups'\n    roles:\n      - full-access",
+    "crumbs": [
+      "Home",
+      "Configuration",
+      "Role Binding & Matching"
+    ]
+  },
+  {
+    "objectID": "role-binding.html#sec-matching-strategies",
+    "href": "role-binding.html#sec-matching-strategies",
+    "title": "Role Binding & Matching",
+    "section": "Matching Strategies",
+    "text": "Matching Strategies\nThe role_binding_matching_strategy setting controls how the broker selects a binding when multiple could match:\n\nbest_match (default)\n\nEvaluates all criteria across all bindings\nSelects the binding with the most matched criteria\nOn a tie, prefers the binding with more total criteria (more specific)\nOn a further tie, the first binding in config order wins\n\n\n\nstrict\n\nRequires all match criteria in a binding to succeed\nThe first fully matching binding is selected\nBindings with any failed criterion are skipped entirely",
+    "crumbs": [
+      "Home",
+      "Configuration",
+      "Role Binding & Matching"
+    ]
+  },
+  {
+    "objectID": "role-binding.html#fallback-bindings",
+    "href": "role-binding.html#fallback-bindings",
+    "title": "Role Binding & Matching",
+    "section": "Fallback Bindings",
+    "text": "Fallback Bindings\nA role binding with an empty match list acts as a fallback. It is used only when no other binding matches:\nrole_binding:\n  # Specific binding\n  - user_account: ADMIN_ACCOUNT\n    match:\n      - { claim: email, value: \"admin@example.com\" }\n    roles:\n      - admin-role\n\n  # Fallback for all other authenticated users\n  - user_account: DEFAULT_ACCOUNT\n    roles:\n      - read-only\nOnly the first fallback binding in config order is used if multiple are defined.",
+    "crumbs": [
+      "Home",
+      "Configuration",
+      "Role Binding & Matching"
+    ]
+  },
+  {
+    "objectID": "metrics.html",
+    "href": "metrics.html",
+    "title": "Prometheus Metrics",
+    "section": "",
+    "text": "The broker can expose Prometheus metrics via an HTTP endpoint. Enable with the --metrics flag:\nThese can also be set in YAML configuration under the server: section:",
+    "crumbs": [
+      "Home",
+      "Prometheus Metrics"
+    ]
+  },
+  {
+    "objectID": "metrics.html#endpoints",
+    "href": "metrics.html#endpoints",
+    "title": "Prometheus Metrics",
+    "section": "Endpoints",
+    "text": "Endpoints\n\n\n\nPath\nDescription\n\n\n\n\n/metrics\nPrometheus metrics scrape endpoint\n\n\n/healthz\nHealth check (returns 200 OK)",
+    "crumbs": [
+      "Home",
+      "Prometheus Metrics"
+    ]
+  },
+  {
+    "objectID": "metrics.html#available-metrics",
+    "href": "metrics.html#available-metrics",
+    "title": "Prometheus Metrics",
+    "section": "Available Metrics",
+    "text": "Available Metrics\n\n\n\n\n\n\n\n\n\nMetric\nType\nLabels\nDescription\n\n\n\n\nnats_iam_broker_auth_requests_total\nCounter\nstatus\nTotal auth callout requests (success, error, denied)\n\n\nnats_iam_broker_auth_request_duration_seconds\nHistogram\nstatus\nAuth request processing duration\n\n\nnats_iam_broker_auth_requests_in_flight\nGauge\n-\nRequests currently being processed\n\n\nnats_iam_broker_tokens_minted_total\nCounter\naccount, idp\nNATS user JWTs minted, by account and IDP\n\n\nnats_iam_broker_user_projection_errors_total\nCounter\nidp, kind\nUser projection refusals, including freshness failures at final issuance; labels contain provider keys and bounded error kinds, never claim values\n\n\nnats_iam_broker_device_proofs_total\nCounter\nidp, result\nProof checks for device-enabled projections. Results are proven, absent, malformed, and unproven.\n\n\nnats_iam_broker_device_registry_reads_total\nCounter\nidp, result\nRegistry reads. Results are new, pending, enrolled, revoked, malformed, and unavailable.\n\n\nnats_iam_broker_device_registry_read_duration_seconds\nHistogram\nidp\nRegistry read latency. Buckets in seconds are 0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, and 1.\n\n\nnats_iam_broker_idp_verify_total\nCounter\nidp, status\nIDP JWT verification attempts\n\n\nnats_iam_broker_idp_verify_duration_seconds\nHistogram\nidp\nIDP JWT verification duration\n\n\nnats_iam_broker_request_errors_total\nCounter\nstage\nRequest processing errors (decrypt, decode, overload)\n\n\nnats_iam_broker_response_errors_total\nCounter\nstage\nResponse processing errors (sign, encrypt)\n\n\n\nThe broker refuses new requests when all 32 auth slots are occupied. These refusals count as status=\"error\" in the auth request counter and latency histogram, and as stage=\"overload\" in the request error counter. The broker emits a warning at most once per minute even when Prometheus metrics are disabled.\nDevice metrics use the configured IdP key. Alert on nats_iam_broker_device_registry_reads_total{result=\"unavailable\"} for registry outages. The registry is outside the readiness check. When the registry read limit is reached, the broker counts the refused lookup as unavailable and logs reason busy. The read-duration histogram observes requests sent to JetStream. Use the Prometheus auth request duration for end-to-end processing time. The NATS micro endpoint reports dispatch timing.",
+    "crumbs": [
+      "Home",
+      "Prometheus Metrics"
+    ]
+  },
+  {
+    "objectID": "metrics.html#helm-chart-integration",
+    "href": "metrics.html#helm-chart-integration",
+    "title": "Prometheus Metrics",
+    "section": "Helm Chart Integration",
+    "text": "Helm Chart Integration\nWhen deploying with the Helm chart, metrics can be enabled in values.yaml:\nserver:\n  metrics: true\n  metrics_port: 8080\n  serviceMonitor:\n    enabled: true      # requires Prometheus Operator\n    interval: 30s\n    labels: {}         # additional labels for the ServiceMonitor\nThis creates a ClusterIP Service for the metrics port and optionally a ServiceMonitor resource for automatic Prometheus scraping.",
+    "crumbs": [
+      "Home",
+      "Prometheus Metrics"
+    ]
+  },
+  {
+    "objectID": "helm.html",
+    "href": "helm.html",
+    "title": "Helm Chart",
+    "section": "",
+    "text": "A Helm chart for deploying the nats-iam-broker application on Kubernetes.",
+    "crumbs": [
+      "Home",
+      "Helm Chart"
+    ]
+  },
+  {
+    "objectID": "helm.html#installation",
+    "href": "helm.html#installation",
+    "title": "Helm Chart",
+    "section": "Installation",
+    "text": "Installation\nTo install the chart with the release name my-iam-broker:\nhelm repo add jr200 https://jr200.github.io/helm-charts/\nhelm install my-iam-broker jr200/nats-iam-broker",
+    "crumbs": [
+      "Home",
+      "Helm Chart"
+    ]
+  },
+  {
+    "objectID": "helm.html#kubernetes-secrets",
+    "href": "helm.html#kubernetes-secrets",
+    "title": "Helm Chart",
+    "section": "Kubernetes Secrets",
+    "text": "Kubernetes Secrets\nA set of credentials (secrets) must be mounted into the nats-iam-broker pod. These credentials are:\n\nsigning key for the MINT account\nuser-creds for the MINT account’s auth-callout user\n(optional) xkey for the auth-callout service to communicate with nats-server\nfor each application account:\n\nthe public key\nthe signing key\n\n\nGiven a folder of secrets, the script below will create a K8s Secrets yaml in the expected format:\necho Creating kubernetes secrets...\ncurl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/refs/heads/main/scripts/k8s-make-nats-secrets.sh \\\n  | bash -s -- &lt;&lt;secrets_folder&gt;&gt;\nThe generated nats-secrets.yaml can be uploaded to the nats-iam-broker target namespace.",
+    "crumbs": [
+      "Home",
+      "Helm Chart"
+    ]
+  },
+  {
+    "objectID": "helm.html#configuration",
+    "href": "helm.html#configuration",
+    "title": "Helm Chart",
+    "section": "Configuration",
+    "text": "Configuration\nThe chart renders the complete application config as a single ConfigMap mounted at /config/config.yaml. All application settings are configured under config: and server: in values.yaml.\n\nServer Settings\n\n\n\n\n\n\n\n\nParameter\nDescription\nDefault\n\n\n\n\nserver.log_level\nLog level (disabled, panic, fatal, error, warn, info, debug, trace)\ninfo\n\n\nserver.log_format\nLog format (json, human)\njson\n\n\nserver.log_sensitive\nEnable sensitive logging for debugging\nfalse\n\n\nserver.metrics\nEnable Prometheus metrics endpoint\nfalse\n\n\nserver.metrics_port\nPort for the metrics HTTP server\n8080\n\n\nserver.watch\nEnable hot-reload of config files\nfalse\n\n\nserver.serviceMonitor.enabled\nCreate a Prometheus ServiceMonitor resource\nfalse\n\n\nserver.serviceMonitor.interval\nPrometheus scrape interval\n30s\n\n\nserver.serviceMonitor.labels\nAdditional labels for the ServiceMonitor\n{}\n\n\n\n\n\nApplication Config\n\n\n\n\n\n\n\n\nParameter\nDescription\nDefault\n\n\n\n\nconfig.nats.url\nNATS server URL\nnats://nats:4222\n\n\nconfig.nats.jwt_expiry_bounds.min\nMinimum lifetime for minted NATS JWTs\n1m\n\n\nconfig.nats.jwt_expiry_bounds.max\nMaximum lifetime for minted NATS JWTs\n24h\n\n\nconfig.service.name\nService name (required)\n\"\"\n\n\nconfig.service.version\nService version, semver (required)\n0.1.0\n\n\nconfig.service.description\nService description (required)\n\"\"\n\n\nconfig.service.creds_file\nPath to NATS user credentials file\n/secrets/user.creds\n\n\nconfig.service.account.name\nAccount name (metadata)\n\"\"\n\n\nconfig.service.account.signing_nkey\nSigning nkey (supports Go templates)\n\"\"\n\n\nconfig.service.account.xkey_seed\nxkey seed for encrypted communication (supports Go templates)\n\"\"\n\n\nconfig.idp\nList of IDP configurations\n[]\n\n\nconfig.rbac.token_max_expiration\nDefault max expiry for minted NATS JWTs\n8h\n\n\nconfig.rbac.role_binding_matching_strategy\nRole binding matching strategy\nbest_match\n\n\nconfig.rbac.auto_accounts_dir\nDirectory to scan for auto-discovered accounts\n-\n\n\nconfig.rbac.user_accounts\nList of user accounts\n[]\n\n\nconfig.rbac.roles\nList of roles\n[]\n\n\nconfig.rbac.role_binding\nList of role bindings\n[]\n\n\n\n\n\nDeployment Settings\n\n\n\n\n\n\n\n\nParameter\nDescription\nDefault\n\n\n\n\nreplicaCount\nNumber of replicas\n1\n\n\nimage.repository\nDocker image repository\nghcr.io/jr200-labs/nats-iam-broker\n\n\nimage.pullPolicy\nImage pull policy\nIfNotPresent\n\n\nimage.tag\nOverride the image tag (default: chart appVersion)\n\"\"\n\n\nimagePullSecrets\nDocker registry secrets\n[]\n\n\nnameOverride\nOverride the chart name\n\"\"\n\n\nfullnameOverride\nOverride the full release name\n\"\"\n\n\nserviceAccount.create\nCreate a service account\ntrue\n\n\nserviceAccount.automount\nAutomount service account API credentials\ntrue\n\n\nserviceAccount.annotations\nAnnotations for the service account\n{}\n\n\nserviceAccount.name\nService account name\n\"\"\n\n\npodAnnotations\nAdditional pod annotations\n{}\n\n\npodLabels\nAdditional pod labels\n{}\n\n\npodSecurityContext\nPod security context\n{}\n\n\nsecurityContext\nContainer security context\n{}\n\n\nresources\nResource requests and limits\n{}\n\n\nnodeSelector\nNode selector\n{}\n\n\ntolerations\nTolerations\n[]\n\n\naffinity\nAffinity rules\n{}\n\n\nenvFrom\nInject env vars from Secrets/ConfigMaps\n[]\n\n\nenv\nAdditional env vars\n[]\n\n\nvolumes\nAdditional volumes\n[]\n\n\nvolumeMounts\nAdditional volume mounts\n[]\n\n\n\nFor a complete list of configuration options, see the values.yaml file.",
+    "crumbs": [
+      "Home",
+      "Helm Chart"
+    ]
+  },
+  {
+    "objectID": "examples.html",
+    "href": "examples.html",
+    "title": "How It Works",
+    "section": "",
+    "text": "This section walks through the auth callout flow using a realistic multi-tenant scenario.",
+    "crumbs": [
+      "Home",
+      "How It Works"
+    ]
+  },
+  {
+    "objectID": "examples.html#sec-rgb-org",
+    "href": "examples.html#sec-rgb-org",
+    "title": "How It Works",
+    "section": "Scenario: RGB.org",
+    "text": "Scenario: RGB.org\nThe RGB.org organisation has three departments that share a single NATS deployment. A department consists of several teams, with each team developing a set of applications.\n\n\n\nRGB.org Organisation and Account Structure\n\n\nThe blue department has this setup:\n\nthere are three teams: App Team 1, App Team 2, App Team 3\n\nthey have each developed apps that require access to NATS.\nusers of App Teami’s apps have NATS credentials minted by NATS account APPi\n\nthe department has configured and deployed a shared instance of the nats-iam-broker microservice.\n\nthe microservice connects to NATS using user minter of NATS account MINT_11.\nminting accounts have an additional user nobody, that has no permissions.\n\n\nBob is a member of App Team 3, and wishes to use their in-house app demo-app. This section describes the authentication and authorization flow.\n\n\n\nRGB.org Auth Callout Flow\n\n\n\nBob launches demo-app.\n\ndemo-app directs him to OIDC Provider2 for authentication, which Bob completes.\ndemo-app receives back a signed JWT token jwt.provider2.bob.\n\ndemo-app obtains credentials1 for MINT_11(nobody) and packages this into a NATS authorization_request (perhaps by calling nats.connect())2.\nNATS creates a connection_id for the Bob’s instance of demo-app, and directs the MINT_11(nobody) connection to the blue department’s nats-iam-broker microservice. This is because the microservice connects to NATS using MINT_11(minter), and the two have a common NATS account. The connection between NATS and nats-iam-broker is private3.\nnats-iam-broker microservice receives the request.\n\nit unpacks jwt.provider2.bob and validates the token against OIDC Provider2.\nit performs additional validations, like checking JWT expiry/clock skew, etc.\nan unsuccessful validation reports an Authorization Violation back to the user.\n\nnats-iam-broker microservice mints a new JWT.\n\nit inspects Bob’s user/profile information in jwt.provider2.bob.\nit determines that the account to issue+sign the minted token is APP3.\nit creates a set of unique authorizations for Bob’s demo-app usage.\nit sets a suitable token expiry etc.\n\nnats-iam-broker signs the minted JWT, encrypts it for transport and sends it to NATS server.\nNATS server decrypts4 and validates the nats-jwt, and binds the authorizations to the client’s connection_id. Finally, it notifies Bob’s instance of demo-app of the successful connection.",
+    "crumbs": [
+      "Home",
+      "How It Works"
+    ]
+  },
+  {
+    "objectID": "examples.html#minimal-configuration",
+    "href": "examples.html#minimal-configuration",
+    "title": "How It Works",
+    "section": "Minimal Configuration",
+    "text": "Minimal Configuration\nA simpler setup consisting of one auth callout account (MINT) and one application account (APP1):\n# env.yaml\nnats:\n  url: \"nats://localhost:4222\"\n  jwt_expiry_bounds:\n    min: 1m\n    max: 1h\nservice:\n  name: \"my-iam-broker\"\n  description: \"IAM Broker\"\n  version: \"0.1.0\"\n  creds_file: \"/secrets/user.creds\"\n  account:\n    name: \"MINT\"\n    signing_nkey: \"&lt;MINT_SIGNING_NKEY&gt;\"\n    xkey_seed: \"&lt;XKEY_SEED&gt;\"\n\n# idp.yaml\nidp:\n  - description: \"My IDP\"\n    issuer_url: \"https://idp.example.com\"\n    client_id: \"my-client-id\"\n\n# rbac.yaml\nrbac:\n  user_accounts:\n    - name: APP1\n      public_key: \"&lt;APP1_PUBLIC_KEY&gt;\"\n      signing_nkey: \"&lt;APP1_SIGNING_NKEY&gt;\"\n\n  role_binding:\n    - user_account: APP1\n      match:\n        - { claim: aud, value: \"my-client-id\" }\n      roles:\n        - default-access\n\n  roles:\n    - name: default-access\n      permissions:\n        pub:\n          allow: [\"app.&gt;\"]\n        sub:\n          allow: [\"app.&gt;\"]\nnats-iam-broker serve env.yaml idp.yaml rbac.yaml\nFor full configuration details, see the Configuration Reference.",
+    "crumbs": [
+      "Home",
+      "How It Works"
+    ]
+  },
+  {
+    "objectID": "examples.html#footnotes",
+    "href": "examples.html#footnotes",
+    "title": "How It Works",
+    "section": "Footnotes",
+    "text": "Footnotes\n\n\nalthough nobody user credentials have no NATS permissions, storing them externally can facilitate key rotation of signing_key(MINT_11).↩︎\na (somewhat) arbitrary decision has been made to pass the third-party JWT in the password field, i.e., nats.Connect(UserCredentials(MINT_11(nobody)), password=jwt.provider2.bob)↩︎\nthis uses the XKey field. It is optional but recommended.↩︎\nthis uses the XKey field. It is optional but recommended.↩︎",
+    "crumbs": [
+      "Home",
+      "How It Works"
+    ]
+  },
+  {
     "objectID": "configuration.html",
     "href": "configuration.html",
     "title": "Configuration Reference",
@@ -100,7 +280,7 @@
     "href": "configuration.html#idp-configuration",
     "title": "Configuration Reference",
     "section": "IDP Configuration",
-    "text": "IDP Configuration\n\n\n\n\n\n\n\n\nKey\nType\nDescription\n\n\n\n\nidp[].issuer_url\nstring\nThe URL of the IdP issuer (required)\n\n\nidp[].client_id\nstring\nThe client identifier registered with the IdP (required)\n\n\nidp[].description\nstring\nHuman-readable description of this IDP\n\n\nidp[].custom_mapping\nmap[string]string\nMaps custom IDP claim names to standardized claim names (e.g. \"https://example.com/claims/roles\": \"roles\")\n\n\nidp[].ignore_setup_error\nbool\nIf true, logs errors during the initial setup/verification of this IDP (e.g., connection errors to issuer_url) but allows the broker to start with other valid IDPs. Defaults to false.\n\n\nidp[].user_info.enabled\nbool\nIf true, fetches additional claims from the OIDC UserInfo endpoint and merges them into the matching context. Requires the client to provide an access_token.\n\n\nidp[].max_token_lifetime\nduration\nMaximum allowed lifetime for incoming IDP tokens. Tokens with an expiry further in the future than this duration from now are rejected. Defaults to 24h.\n\n\nidp[].clock_skew\nduration\nAllowed clock skew when validating IDP token iat and exp timestamps. Defaults to 5m.",
+    "text": "IDP Configuration\n\n\n\n\n\n\n\n\nKey\nType\nDescription\n\n\n\n\nidp[].key\nstring\nUnique lowercase provider token without :; required when any user projection is configured.\n\n\nidp[].user_projection\nobject\nOverrides the global user projection for this provider.\n\n\nidp[].issuer_url\nstring\nThe URL of the IdP issuer (required)\n\n\nidp[].client_id\nstring\nThe client identifier registered with the IdP (required)\n\n\nidp[].description\nstring\nHuman-readable description of this IDP\n\n\nidp[].custom_mapping\nmap[string]string\nMaps custom IDP claim names to standardized claim names (e.g. \"https://example.com/claims/roles\": \"roles\")\n\n\nidp[].ignore_setup_error\nbool\nIf true, logs errors during the initial setup/verification of this IDP (e.g., connection errors to issuer_url) but allows the broker to start with other valid IDPs. Defaults to false.\n\n\nidp[].user_info.enabled\nbool\nIf true, fetches additional claims from the OIDC UserInfo endpoint and merges them into the matching context. Requires the client to provide an access_token; missing credentials, a failed fetch or a subject mismatch refuse the connection. A present at_hash is validated; its absence requires explicit opt-out below.\n\n\nidp[].user_info.require_at_hash\nbool\nDefaults to true. Set false explicitly for code-flow providers omitting at_hash; a present hash must still validate, and exact UserInfo subject equality is always required.\n\n\nidp[].max_token_lifetime\nduration\nMaximum allowed lifetime for incoming IDP tokens. Tokens with an expiry further in the future than this duration from now are rejected. Defaults to 24h.\n\n\nidp[].clock_skew\nduration\nAllowed future-issuance skew for iat. Never extends exp; exact expiry is refused. Defaults to 5m.",
     "crumbs": [
       "Home",
       "Configuration",
@@ -124,7 +304,7 @@
     "href": "configuration.html#sec-token-expiry",
     "title": "Configuration Reference",
     "section": "Token Expiry",
-    "text": "Token Expiry\nThe expiry of the issued NATS JWT is determined by the following rules, applied in order:\n\nIDP-provided expiry — the exp claim from the incoming IdP token is used as the starting value.\nIDP validation bounds (idp[].validation.token_bounds.min / .max) — if configured, the expiry is raised to the min or lowered to the max.\nRole binding override (rbac.role_binding[i].token_max_expiration) — if set on the matched binding, overrides the expiry to this duration from now.\nRBAC default (rbac.token_max_expiration) — if no role binding override is set and this is configured, the expiry is capped at this duration from now.\nNATS JWT expiry bounds (nats.jwt_expiry_bounds.min / .max) — the final expiry is clamped within these bounds.\nIDP ceiling — the IDP-provided expiry is enforced as an absolute upper bound. No override (role binding, RBAC, or NATS bounds) may extend the issued token beyond the lifetime the IDP originally granted.\n\n\n\n\n\n\n\nNote\n\n\n\nThe IDP ceiling ensures that the broker never issues a NATS token that outlives the upstream IdP token. This is a security invariant: if the IdP granted a 30-minute token, the NATS JWT will never exceed 30 minutes regardless of other configuration.",
+    "text": "Token Expiry\nThe expiry of the issued NATS JWT is determined by the following rules, applied in order:\n\nIDP-provided expiry — the exp claim from the incoming IdP token is used as the starting value.\nIDP validation bounds (idp[].validation.token_bounds.min / .max) — if configured, the expiry is raised to the min or lowered to the max.\nRole binding override (rbac.role_binding[i].token_max_expiration) — if set on the matched binding, overrides the expiry to this duration from now.\nRBAC default (rbac.token_max_expiration) — if no role binding override is set and this is configured, the expiry is capped at this duration from now.\nNATS JWT expiry bounds (nats.jwt_expiry_bounds.min / .max) — the final expiry is clamped within these bounds.\nIDP ceiling — the IDP-provided expiry is enforced as an absolute upper bound. No override (role binding, RBAC, or NATS bounds) may extend the issued token beyond the lifetime the IDP originally granted.\n\n\n\n\n\n\n\nNote\n\n\n\nThe IDP ceiling ensures that the broker never issues a NATS token that outlives the upstream IdP token. This is a security invariant: if the IdP granted a 30-minute token, the NATS JWT will never exceed 30 minutes regardless of other configuration.\n\n\nWith user projection, expiry is also capped by fresh_until, calculated from the oldest namespace read plus the required max_claims_age. Reading id_token.sub includes the signed token’s iat, even when grants come from current UserInfo.",
     "crumbs": [
       "Home",
       "Configuration",
@@ -136,7 +316,7 @@
     "href": "configuration.html#rbac-configuration",
     "title": "Configuration Reference",
     "section": "RBAC Configuration",
-    "text": "RBAC Configuration\n\n\n\nKey\nType\nDescription\n\n\n\n\nrbac.token_max_expiration\nduration\nDefault maximum expiry for minted NATS JWTs. Overridden by per-binding token_max_expiration.\n\n\nrbac.role_binding_matching_strategy\nstring\nStrategy for selecting a role binding when multiple could match. strict or best_match. Defaults to best_match. See Matching Strategies.\n\n\nrbac.auto_accounts_dir\nstring\nOptional. Directory to scan for *-id-1.pub / *-sk-1.nk file pairs to auto-discover user accounts.\n\n\nrbac.user_accounts\n-\nSet of accounts configured to issue and sign nats user-jwts\n\n\nrbac.user_accounts[i].name\nstring\nName of user-jwt signing account\n\n\nrbac.user_accounts[i].public_key\nstring\nPublic key of user-jwt signing account\n\n\nrbac.user_accounts[i].signing_nkey\nstring\nSigning key of user-jwt signing account in nkey format\n\n\nrbac.roles\n-\nSet of referenceable nats jwt permission groupings\n\n\nrbac.roles[i].name\nstring\nRole name\n\n\nrbac.roles[i].permissions\njwt.Permissions\nnats-io/jwt permissions structure (see link)\n\n\nrbac.roles[i].limits\njwt.Limits\nnats-io/jwt limits structure (see link)",
+    "text": "RBAC Configuration\n\n\n\nKey\nType\nDescription\n\n\n\n\nrbac.user_projection\nobject\nOpt-in verified identity projection; requires name and positive max_claims_age, with optional tags and max_tags.\n\n\nrbac.user_projection.device\nobject\nEnables Ed25519 device proof. Also available under idp[].user_projection.\n\n\nrbac.user_projection.device.required\nbool\nRefuses clients that omit device proof. Defaults to false.\n\n\nrbac.user_projection.device.registry.bucket\nstring\nKey-value bucket to read on every proven admission. The registry is optional.\n\n\nrbac.user_projection.device.registry.api_prefix\nstring\nJetStream API prefix, or the local service-import prefix. Defaults to $JS.API.\n\n\nrbac.user_projection.device.registry.timeout\nduration\nRead timeout, 1ms through 10s, default 1s. Keep it shorter than the auth callout timeout.\n\n\nrbac.token_max_expiration\nduration\nDefault maximum expiry for minted NATS JWTs. Overridden by per-binding token_max_expiration.\n\n\nrbac.role_binding_matching_strategy\nstring\nStrategy for selecting a role binding when multiple could match. strict or best_match. Defaults to best_match. See Matching Strategies.\n\n\nrbac.auto_accounts_dir\nstring\nOptional. Directory to scan for *-id-1.pub / *-sk-1.nk file pairs to auto-discover user accounts.\n\n\nrbac.user_accounts\n-\nSet of accounts configured to issue and sign nats user-jwts\n\n\nrbac.user_accounts[i].name\nstring\nName of user-jwt signing account\n\n\nrbac.user_accounts[i].public_key\nstring\nPublic key of user-jwt signing account\n\n\nrbac.user_accounts[i].signing_nkey\nstring\nSigning key of user-jwt signing account in nkey format\n\n\nrbac.user_accounts[i].scoped\nbool\nEmit empty user permission limits so the account scope supplies policy; requires a verified scoped account artifact.\n\n\nrbac.user_accounts[i].account_jwt\nstring\nSigned account JWT required for scoped issuance; its account and user signing scope must match.\n\n\nrbac.user_accounts[i].operator_public_key\nstring\nIndependently pinned operator signer of account_jwt, required for scoped issuance.\n\n\nrbac.roles\n-\nSet of referenceable nats jwt permission groupings\n\n\nrbac.roles[i].name\nstring\nRole name\n\n\nrbac.roles[i].permissions\njwt.Permissions\nnats-io/jwt permissions structure (see link)\n\n\nrbac.roles[i].limits\njwt.Limits\nnats-io/jwt limits structure (see link)",
     "crumbs": [
       "Home",
       "Configuration",
@@ -153,223 +333,6 @@
       "Home",
       "Configuration",
       "Configuration Reference"
-    ]
-  },
-  {
-    "objectID": "getting-started.html",
-    "href": "getting-started.html",
-    "title": "Getting Started",
-    "section": "",
-    "text": "This section describes some common deployment methods:",
-    "crumbs": [
-      "Home",
-      "Getting Started"
-    ]
-  },
-  {
-    "objectID": "getting-started.html#dockerpodman-compose-setup",
-    "href": "getting-started.html#dockerpodman-compose-setup",
-    "title": "Getting Started",
-    "section": "Docker/Podman Compose Setup",
-    "text": "Docker/Podman Compose Setup\nNATS accounts must be created locally (with access to keys) and then pushed to the target NATS server. This section is intended as an example/rough-guide and assumes the NATS infrastructure as described in the nats-infra repo is up and running.\n\n1. Create the MYAPP-MINT auth-callout account\nexport OPERATOR_NAME=local-operator\nexport ACCOUNT_NAME=MYAPP-MINT\nexport NATS_CONTAINER=infra-team-nats-1\nexport NSC_CONTAINER=infra-team-nsc-admin-1\nexport OUTPUT_DIR=./nats-secrets\n\necho Creating account $ACCOUNT_NAME\n/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/main/scripts/nats-create-account.sh)\"\n\necho Enabling auth-callout for $ACCOUNT_NAME\n/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/main/scripts/nats-enable-auth-callout.sh)\"\n\necho Fetching signing keys for $ACCOUNT_NAME\n/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/main/scripts/nats-fetch-signing-creds.sh)\"\n\n\n2. Create the MYAPP account\nexport OPERATOR_NAME=local-operator\nexport ACCOUNT_NAME=MYAPP\nexport NATS_CONTAINER=infra-team-nats-1\nexport NSC_CONTAINER=infra-team-nsc-admin-1\nexport OUTPUT_DIR=./nats-secrets\n\necho Creating account $ACCOUNT_NAME\n/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/main/scripts/nats-create-account.sh)\"\n\necho Fetching signing keys for $ACCOUNT_NAME\n/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/main/scripts/nats-fetch-signing-creds.sh)\"\n\n\n3. Start the nats-iam broker instance\npodman compose -f compose-iam.yml -p dev-team up -d",
-    "crumbs": [
-      "Home",
-      "Getting Started"
-    ]
-  },
-  {
-    "objectID": "getting-started.html#kubernetes-setup",
-    "href": "getting-started.html#kubernetes-setup",
-    "title": "Getting Started",
-    "section": "Kubernetes Setup",
-    "text": "Kubernetes Setup\nSee the Helm Chart page for deploying on Kubernetes using the official Helm chart.",
-    "crumbs": [
-      "Home",
-      "Getting Started"
-    ]
-  },
-  {
-    "objectID": "metrics.html",
-    "href": "metrics.html",
-    "title": "Prometheus Metrics",
-    "section": "",
-    "text": "The broker can expose Prometheus metrics via an HTTP endpoint. Enable with the --metrics flag:\nThese can also be set in YAML configuration under the server: section:",
-    "crumbs": [
-      "Home",
-      "Prometheus Metrics"
-    ]
-  },
-  {
-    "objectID": "metrics.html#endpoints",
-    "href": "metrics.html#endpoints",
-    "title": "Prometheus Metrics",
-    "section": "Endpoints",
-    "text": "Endpoints\n\n\n\nPath\nDescription\n\n\n\n\n/metrics\nPrometheus metrics scrape endpoint\n\n\n/healthz\nHealth check (returns 200 OK)",
-    "crumbs": [
-      "Home",
-      "Prometheus Metrics"
-    ]
-  },
-  {
-    "objectID": "metrics.html#available-metrics",
-    "href": "metrics.html#available-metrics",
-    "title": "Prometheus Metrics",
-    "section": "Available Metrics",
-    "text": "Available Metrics\n\n\n\n\n\n\n\n\n\nMetric\nType\nLabels\nDescription\n\n\n\n\nnats_iam_broker_auth_requests_total\nCounter\nstatus\nTotal auth callout requests (success, error, denied)\n\n\nnats_iam_broker_auth_request_duration_seconds\nHistogram\nstatus\nAuth request processing duration\n\n\nnats_iam_broker_auth_requests_in_flight\nGauge\n-\nRequests currently being processed\n\n\nnats_iam_broker_tokens_minted_total\nCounter\naccount, idp\nNATS user JWTs minted, by account and IDP\n\n\nnats_iam_broker_idp_verify_total\nCounter\nidp, status\nIDP JWT verification attempts\n\n\nnats_iam_broker_idp_verify_duration_seconds\nHistogram\nidp\nIDP JWT verification duration\n\n\nnats_iam_broker_request_errors_total\nCounter\nstage\nRequest processing errors (decrypt, decode)\n\n\nnats_iam_broker_response_errors_total\nCounter\nstage\nResponse processing errors (sign, encrypt)",
-    "crumbs": [
-      "Home",
-      "Prometheus Metrics"
-    ]
-  },
-  {
-    "objectID": "metrics.html#helm-chart-integration",
-    "href": "metrics.html#helm-chart-integration",
-    "title": "Prometheus Metrics",
-    "section": "Helm Chart Integration",
-    "text": "Helm Chart Integration\nWhen deploying with the Helm chart, metrics can be enabled in values.yaml:\nserver:\n  metrics: true\n  metrics_port: 8080\n  serviceMonitor:\n    enabled: true      # requires Prometheus Operator\n    interval: 30s\n    labels: {}         # additional labels for the ServiceMonitor\nThis creates a ClusterIP Service for the metrics port and optionally a ServiceMonitor resource for automatic Prometheus scraping.",
-    "crumbs": [
-      "Home",
-      "Prometheus Metrics"
-    ]
-  },
-  {
-    "objectID": "examples.html",
-    "href": "examples.html",
-    "title": "How It Works",
-    "section": "",
-    "text": "This section walks through the auth callout flow using a realistic multi-tenant scenario.",
-    "crumbs": [
-      "Home",
-      "How It Works"
-    ]
-  },
-  {
-    "objectID": "examples.html#sec-rgb-org",
-    "href": "examples.html#sec-rgb-org",
-    "title": "How It Works",
-    "section": "Scenario: RGB.org",
-    "text": "Scenario: RGB.org\nThe RGB.org organisation has three departments that share a single NATS deployment. A department consists of several teams, with each team developing a set of applications.\n\n\n\nRGB.org Organisation and Account Structure\n\n\nThe blue department has this setup:\n\nthere are three teams: App Team 1, App Team 2, App Team 3\n\nthey have each developed apps that require access to NATS.\nusers of App Teami’s apps have NATS credentials minted by NATS account APPi\n\nthe department has configured and deployed a shared instance of the nats-iam-broker microservice.\n\nthe microservice connects to NATS using user minter of NATS account MINT_11.\nminting accounts have an additional user nobody, that has no permissions.\n\n\nBob is a member of App Team 3, and wishes to use their in-house app demo-app. This section describes the authentication and authorization flow.\n\n\n\nRGB.org Auth Callout Flow\n\n\n\nBob launches demo-app.\n\ndemo-app directs him to OIDC Provider2 for authentication, which Bob completes.\ndemo-app receives back a signed JWT token jwt.provider2.bob.\n\ndemo-app obtains credentials1 for MINT_11(nobody) and packages this into a NATS authorization_request (perhaps by calling nats.connect())2.\nNATS creates a connection_id for the Bob’s instance of demo-app, and directs the MINT_11(nobody) connection to the blue department’s nats-iam-broker microservice. This is because the microservice connects to NATS using MINT_11(minter), and the two have a common NATS account. The connection between NATS and nats-iam-broker is private3.\nnats-iam-broker microservice receives the request.\n\nit unpacks jwt.provider2.bob and validates the token against OIDC Provider2.\nit performs additional validations, like checking JWT expiry/clock skew, etc.\nan unsuccessful validation reports an Authorization Violation back to the user.\n\nnats-iam-broker microservice mints a new JWT.\n\nit inspects Bob’s user/profile information in jwt.provider2.bob.\nit determines that the account to issue+sign the minted token is APP3.\nit creates a set of unique authorizations for Bob’s demo-app usage.\nit sets a suitable token expiry etc.\n\nnats-iam-broker signs the minted JWT, encrypts it for transport and sends it to NATS server.\nNATS server decrypts4 and validates the nats-jwt, and binds the authorizations to the client’s connection_id. Finally, it notifies Bob’s instance of demo-app of the successful connection.",
-    "crumbs": [
-      "Home",
-      "How It Works"
-    ]
-  },
-  {
-    "objectID": "examples.html#minimal-configuration",
-    "href": "examples.html#minimal-configuration",
-    "title": "How It Works",
-    "section": "Minimal Configuration",
-    "text": "Minimal Configuration\nA simpler setup consisting of one auth callout account (MINT) and one application account (APP1):\n# env.yaml\nnats:\n  url: \"nats://localhost:4222\"\n  jwt_expiry_bounds:\n    min: 1m\n    max: 1h\nservice:\n  name: \"my-iam-broker\"\n  description: \"IAM Broker\"\n  version: \"0.1.0\"\n  creds_file: \"/secrets/user.creds\"\n  account:\n    name: \"MINT\"\n    signing_nkey: \"&lt;MINT_SIGNING_NKEY&gt;\"\n    xkey_seed: \"&lt;XKEY_SEED&gt;\"\n\n# idp.yaml\nidp:\n  - description: \"My IDP\"\n    issuer_url: \"https://idp.example.com\"\n    client_id: \"my-client-id\"\n\n# rbac.yaml\nrbac:\n  user_accounts:\n    - name: APP1\n      public_key: \"&lt;APP1_PUBLIC_KEY&gt;\"\n      signing_nkey: \"&lt;APP1_SIGNING_NKEY&gt;\"\n\n  role_binding:\n    - user_account: APP1\n      match:\n        - { claim: aud, value: \"my-client-id\" }\n      roles:\n        - default-access\n\n  roles:\n    - name: default-access\n      permissions:\n        pub:\n          allow: [\"app.&gt;\"]\n        sub:\n          allow: [\"app.&gt;\"]\nnats-iam-broker serve env.yaml idp.yaml rbac.yaml\nFor full configuration details, see the Configuration Reference.",
-    "crumbs": [
-      "Home",
-      "How It Works"
-    ]
-  },
-  {
-    "objectID": "examples.html#footnotes",
-    "href": "examples.html#footnotes",
-    "title": "How It Works",
-    "section": "Footnotes",
-    "text": "Footnotes\n\n\nalthough nobody user credentials have no NATS permissions, storing them externally can facilitate key rotation of signing_key(MINT_11).↩︎\na (somewhat) arbitrary decision has been made to pass the third-party JWT in the password field, i.e., nats.Connect(UserCredentials(MINT_11(nobody)), password=jwt.provider2.bob)↩︎\nthis uses the XKey field. It is optional but recommended.↩︎\nthis uses the XKey field. It is optional but recommended.↩︎",
-    "crumbs": [
-      "Home",
-      "How It Works"
-    ]
-  },
-  {
-    "objectID": "role-binding.html",
-    "href": "role-binding.html",
-    "title": "Role Binding & Matching",
-    "section": "",
-    "text": "Role bindings determine which NATS account, roles, permissions, and limits are assigned to a user based on the claims in their IdP JWT. Each role binding specifies a set of match criteria and the resulting user_account and roles.",
-    "crumbs": [
-      "Home",
-      "Configuration",
-      "Role Binding & Matching"
-    ]
-  },
-  {
-    "objectID": "role-binding.html#match-types",
-    "href": "role-binding.html#match-types",
-    "title": "Role Binding & Matching",
-    "section": "Match Types",
-    "text": "Match Types\nThere are three types of match criteria. Each match entry should use exactly one of these:\n\nClaim-Based Matching (claim + value)\nMatches a specific claim key against an expected value. Supports:\n\nString equality: the claim value equals the match value\nArray membership: the match value is found in a claim that is an array\nMap key existence: the match value exists as a key in a claim that is a map\n\nrole_binding:\n  - user_account: APP1\n    match:\n      - { claim: email, value: \"admin@example.com\" }\n      - { claim: groups, value: \"developers\" }\n    roles:\n      - admin-role\n\n\nPermission-Based Matching (permission)\nChecks if a specific string exists in the JWT’s permissions field (which can be a string or an array of strings):\nrole_binding:\n  - user_account: APP1\n    match:\n      - { permission: \"nats:account:admin\" }\n    roles:\n      - admin-role\n\n\nExpression-Based Matching (expr)\nUses expr-lang/expr to evaluate a boolean expression against the full claims context. This is the most flexible match type and supports complex logic:\nrole_binding:\n  - user_account: APP1\n    match:\n      - expr: 'email endsWith \"@example.com\" && \"admin\" in groups'\n    roles:\n      - admin-role\n\n  - user_account: APP2\n    match:\n      - expr: 'preferred_username == \"service-bot\" || client_id == \"NATS_SERVICE_KEY\"'\n    roles:\n      - service-role\nCommon expr-lang operators and functions:\n\n==, !=, &gt;, &lt;, &gt;=, &lt;= – comparison\n&&, ||, ! – logical\nin – membership (e.g., \"admin\" in groups)\ncontains – substring or element check (e.g., email contains \"@example.com\")\nstartsWith, endsWith – string prefix/suffix\nmatches – regex matching (e.g., email matches \".*@example\\\\.(com|org)\")\n\nAll claims listed in JWT Claims are accessible by name in expressions.\n\n\nCombining Match Types\nMatch criteria can be combined within a single binding. All match types can be mixed freely:\nrole_binding:\n  - user_account: APP1\n    match:\n      - { claim: aud, value: \"my-app\" }\n      - { permission: \"nats:write\" }\n      - expr: '\"engineering\" in groups'\n    roles:\n      - full-access",
-    "crumbs": [
-      "Home",
-      "Configuration",
-      "Role Binding & Matching"
-    ]
-  },
-  {
-    "objectID": "role-binding.html#sec-matching-strategies",
-    "href": "role-binding.html#sec-matching-strategies",
-    "title": "Role Binding & Matching",
-    "section": "Matching Strategies",
-    "text": "Matching Strategies\nThe role_binding_matching_strategy setting controls how the broker selects a binding when multiple could match:\n\nbest_match (default)\n\nEvaluates all criteria across all bindings\nSelects the binding with the most matched criteria\nOn a tie, prefers the binding with more total criteria (more specific)\nOn a further tie, the first binding in config order wins\n\n\n\nstrict\n\nRequires all match criteria in a binding to succeed\nThe first fully matching binding is selected\nBindings with any failed criterion are skipped entirely",
-    "crumbs": [
-      "Home",
-      "Configuration",
-      "Role Binding & Matching"
-    ]
-  },
-  {
-    "objectID": "role-binding.html#fallback-bindings",
-    "href": "role-binding.html#fallback-bindings",
-    "title": "Role Binding & Matching",
-    "section": "Fallback Bindings",
-    "text": "Fallback Bindings\nA role binding with an empty match list acts as a fallback. It is used only when no other binding matches:\nrole_binding:\n  # Specific binding\n  - user_account: ADMIN_ACCOUNT\n    match:\n      - { claim: email, value: \"admin@example.com\" }\n    roles:\n      - admin-role\n\n  # Fallback for all other authenticated users\n  - user_account: DEFAULT_ACCOUNT\n    roles:\n      - read-only\nOnly the first fallback binding in config order is used if multiple are defined.",
-    "crumbs": [
-      "Home",
-      "Configuration",
-      "Role Binding & Matching"
-    ]
-  },
-  {
-    "objectID": "custom-claims.html",
-    "href": "custom-claims.html",
-    "title": "Custom Claim Mapping",
-    "section": "",
-    "text": "The custom_mapping feature allows you to map custom claim names from your IDP’s JWT tokens to standardized claim names in the NATS IAM broker. This is particularly useful when working with IDPs that use custom claim names or URL-based claims.",
-    "crumbs": [
-      "Home",
-      "Configuration",
-      "Custom Claim Mapping"
-    ]
-  },
-  {
-    "objectID": "custom-claims.html#how-it-works",
-    "href": "custom-claims.html#how-it-works",
-    "title": "Custom Claim Mapping",
-    "section": "How it works",
-    "text": "How it works\n\nYou can map any custom claim name from your IDP to any standardized name you prefer\nThe mapping is flexible and supports any claim name that appears in your IDP’s JWT tokens\nStandard claims (like “name”, “email”, “sub”, etc.) cannot be mapped as they are handled separately by the system\nIf a claim isn’t mapped, it will be stored with its original name in the CustomClaims map",
-    "crumbs": [
-      "Home",
-      "Configuration",
-      "Custom Claim Mapping"
-    ]
-  },
-  {
-    "objectID": "custom-claims.html#example",
-    "href": "custom-claims.html#example",
-    "title": "Custom Claim Mapping",
-    "section": "Example",
-    "text": "Example\nidp:\n  - description: My-Custom-IDP\n    client_id: \"my-client-id\"\n    issuer_url: \"https://my-idp.example.com\"\n    custom_mapping:\n      \"https://mycompany.com/claims/department\": \"department\"\n      \"https://mycompany.com/claims/employee_id\": \"employee_id\"\n      \"https://mycompany.com/claims/access_level\": \"access_level\"\n      \"https://mycompany.com/claims/roles\": \"roles\"\n      \"https://mycompany.com/claims/groups\": \"groups\"\nIn this example:\n\nThe custom URL-based claim https://mycompany.com/claims/department will be mapped to department\nThe custom URL-based claim https://mycompany.com/claims/employee_id will be mapped to employee_id\nThe custom URL-based claim https://mycompany.com/claims/access_level will be mapped to access_level\nThe custom URL-based claims for roles and groups are mapped to their standard names\n\nThese mapped claims can then be used in your RBAC configuration and role bindings.",
-    "crumbs": [
-      "Home",
-      "Configuration",
-      "Custom Claim Mapping"
-    ]
-  },
-  {
-    "objectID": "custom-claims.html#unmapped-claims",
-    "href": "custom-claims.html#unmapped-claims",
-    "title": "Custom Claim Mapping",
-    "section": "Unmapped Claims",
-    "text": "Unmapped Claims\nWhen a claim is not explicitly mapped in the custom_mapping configuration, it will be stored with its original name in the CustomClaims map. This is useful when you want to preserve the original claim names or when you don’t need to standardize certain claims.\nFor example, if your IDP JWT contains these claims:\n{\n  \"email\": \"user@example.com\",\n  \"https://mycompany.com/claims/department\": \"engineering\",\n  \"https://mycompany.com/claims/employee_id\": \"12345\",\n  \"https://mycompany.com/claims/access_level\": \"admin\",\n  \"https://mycompany.com/claims/roles\": [\"developer\", \"admin\"],\n  \"https://mycompany.com/claims/groups\": [\"team-a\", \"team-b\"],\n  \"https://mycompany.com/claims/custom_field\": \"custom value\"\n}\nAnd your configuration only maps some of them:\nidp:\n  - description: My-Custom-IDP\n    client_id: \"my-client-id\"\n    issuer_url: \"https://my-idp.example.com\"\n    custom_mapping:\n      \"https://mycompany.com/claims/department\": \"department\"\n      \"https://mycompany.com/claims/employee_id\": \"employee_id\"\n      \"https://mycompany.com/claims/roles\": \"roles\"\n      \"https://mycompany.com/claims/groups\": \"groups\"\nThe resulting claims in the NATS IAM broker will be:\n{\n  \"email\": \"user@example.com\",\n  \"department\": \"engineering\",\n  \"employee_id\": \"12345\",\n  \"roles\": [\"developer\", \"admin\"],\n  \"groups\": [\"team-a\", \"team-b\"],\n  \"https://mycompany.com/claims/access_level\": \"admin\",\n  \"https://mycompany.com/claims/custom_field\": \"custom value\"\n}\nNotice that:\n\nhttps://mycompany.com/claims/access_level and https://mycompany.com/claims/custom_field retain their original names because they weren’t explicitly mapped\nThe mapped claims (department, employee_id, roles, groups) use their standardized names",
-    "crumbs": [
-      "Home",
-      "Configuration",
-      "Custom Claim Mapping"
     ]
   },
   {
@@ -425,7 +388,7 @@
     "href": "claims.html#userinfo-claims",
     "title": "JWT Claims",
     "section": "UserInfo Claims",
-    "text": "UserInfo Claims\nWhen idp.user_info.enabled is true and the client provides an access_token, the broker calls the OIDC UserInfo endpoint and merges all returned fields into the context. The available fields are provider-dependent but commonly include phone_number, address, and additional profile data.",
+    "text": "UserInfo Claims\nWhen idp.user_info.enabled is true, the client must provide an access_token. The broker calls the OIDC UserInfo endpoint and merges the verified returned fields into the context. The available fields are provider-dependent but commonly include phone_number, address, and additional profile data.\nA missing access token, failed fetch or UserInfo subject different from the original signed ID token refuses the connection. A present at_hash must validate; accepting an absent hash requires explicit user_info.require_at_hash: false. With user projection, ID-token and UserInfo claims are kept in separate namespaces rather than merged, and UserInfo is required whenever a rule references it.",
     "crumbs": [
       "Home",
       "Configuration",
@@ -433,58 +396,96 @@
     ]
   },
   {
-    "objectID": "references.html",
-    "href": "references.html",
-    "title": "References",
+    "objectID": "claims.html#protected-identity-fields",
+    "href": "claims.html#protected-identity-fields",
+    "title": "JWT Claims",
+    "section": "Protected identity fields",
+    "text": "Protected identity fields\nThe original signed ID token is authoritative for sub, iat, and exp throughout verification, enrichment, role matching and permission rendering. Custom mappings targeting those fields are ignored; their source custom claims remain available under their original names. UserInfo does not replace the three protected fields.\nThe top-level user name in bindings and templates is reserved for a verified projection. Raw claims cannot supply it when a provider has no projection. A projection can still read an original raw claim through id_token.user or userinfo.user.",
+    "crumbs": [
+      "Home",
+      "Configuration",
+      "JWT Claims"
+    ]
+  },
+  {
+    "objectID": "custom-claims.html",
+    "href": "custom-claims.html",
+    "title": "Custom Claim Mapping",
     "section": "",
-    "text": "Synadia Auth Callout (YouTube)\nSynadia Decentralised Auth Callout (YouTube)\nNATS by Example: Decentralized Auth Callout\nRethinking Connectivity 19: Auth Callout",
+    "text": "The custom_mapping feature allows you to map custom claim names from your IDP’s JWT tokens to standardized claim names in the NATS IAM broker. This is particularly useful when working with IDPs that use custom claim names or URL-based claims.",
     "crumbs": [
       "Home",
-      "References"
+      "Configuration",
+      "Custom Claim Mapping"
     ]
   },
   {
-    "objectID": "helm.html",
-    "href": "helm.html",
-    "title": "Helm Chart",
+    "objectID": "custom-claims.html#how-it-works",
+    "href": "custom-claims.html#how-it-works",
+    "title": "Custom Claim Mapping",
+    "section": "How it works",
+    "text": "How it works\n\nYou can map any custom claim name from your IDP to any standardized name you prefer\nThe mapping is flexible and supports any claim name that appears in your IDP’s JWT tokens\nStandard claims (like “name”, “email”, “sub”, etc.) cannot be mapped as they are handled separately by the system\nIf a claim isn’t mapped, it will be stored with its original name in the CustomClaims map",
+    "crumbs": [
+      "Home",
+      "Configuration",
+      "Custom Claim Mapping"
+    ]
+  },
+  {
+    "objectID": "custom-claims.html#example",
+    "href": "custom-claims.html#example",
+    "title": "Custom Claim Mapping",
+    "section": "Example",
+    "text": "Example\nidp:\n  - description: My-Custom-IDP\n    client_id: \"my-client-id\"\n    issuer_url: \"https://my-idp.example.com\"\n    custom_mapping:\n      \"https://mycompany.com/claims/department\": \"department\"\n      \"https://mycompany.com/claims/employee_id\": \"employee_id\"\n      \"https://mycompany.com/claims/access_level\": \"access_level\"\n      \"https://mycompany.com/claims/roles\": \"roles\"\n      \"https://mycompany.com/claims/groups\": \"groups\"\nIn this example:\n\nThe custom URL-based claim https://mycompany.com/claims/department will be mapped to department\nThe custom URL-based claim https://mycompany.com/claims/employee_id will be mapped to employee_id\nThe custom URL-based claim https://mycompany.com/claims/access_level will be mapped to access_level\nThe custom URL-based claims for roles and groups are mapped to their standard names\n\nThese mapped claims can then be used in your RBAC configuration and role bindings.",
+    "crumbs": [
+      "Home",
+      "Configuration",
+      "Custom Claim Mapping"
+    ]
+  },
+  {
+    "objectID": "custom-claims.html#unmapped-claims",
+    "href": "custom-claims.html#unmapped-claims",
+    "title": "Custom Claim Mapping",
+    "section": "Unmapped Claims",
+    "text": "Unmapped Claims\nWhen a claim is not explicitly mapped in the custom_mapping configuration, it will be stored with its original name in the CustomClaims map. This is useful when you want to preserve the original claim names or when you don’t need to standardize certain claims.\nFor example, if your IDP JWT contains these claims:\n{\n  \"email\": \"user@example.com\",\n  \"https://mycompany.com/claims/department\": \"engineering\",\n  \"https://mycompany.com/claims/employee_id\": \"12345\",\n  \"https://mycompany.com/claims/access_level\": \"admin\",\n  \"https://mycompany.com/claims/roles\": [\"developer\", \"admin\"],\n  \"https://mycompany.com/claims/groups\": [\"team-a\", \"team-b\"],\n  \"https://mycompany.com/claims/custom_field\": \"custom value\"\n}\nAnd your configuration only maps some of them:\nidp:\n  - description: My-Custom-IDP\n    client_id: \"my-client-id\"\n    issuer_url: \"https://my-idp.example.com\"\n    custom_mapping:\n      \"https://mycompany.com/claims/department\": \"department\"\n      \"https://mycompany.com/claims/employee_id\": \"employee_id\"\n      \"https://mycompany.com/claims/roles\": \"roles\"\n      \"https://mycompany.com/claims/groups\": \"groups\"\nThe resulting claims in the NATS IAM broker will be:\n{\n  \"email\": \"user@example.com\",\n  \"department\": \"engineering\",\n  \"employee_id\": \"12345\",\n  \"roles\": [\"developer\", \"admin\"],\n  \"groups\": [\"team-a\", \"team-b\"],\n  \"https://mycompany.com/claims/access_level\": \"admin\",\n  \"https://mycompany.com/claims/custom_field\": \"custom value\"\n}\nNotice that:\n\nhttps://mycompany.com/claims/access_level and https://mycompany.com/claims/custom_field retain their original names because they weren’t explicitly mapped\nThe mapped claims (department, employee_id, roles, groups) use their standardized names",
+    "crumbs": [
+      "Home",
+      "Configuration",
+      "Custom Claim Mapping"
+    ]
+  },
+  {
+    "objectID": "getting-started.html",
+    "href": "getting-started.html",
+    "title": "Getting Started",
     "section": "",
-    "text": "A Helm chart for deploying the nats-iam-broker application on Kubernetes.",
+    "text": "This section describes some common deployment methods:",
     "crumbs": [
       "Home",
-      "Helm Chart"
+      "Getting Started"
     ]
   },
   {
-    "objectID": "helm.html#installation",
-    "href": "helm.html#installation",
-    "title": "Helm Chart",
-    "section": "Installation",
-    "text": "Installation\nTo install the chart with the release name my-iam-broker:\nhelm repo add jr200 https://jr200.github.io/helm-charts/\nhelm install my-iam-broker jr200/nats-iam-broker",
+    "objectID": "getting-started.html#dockerpodman-compose-setup",
+    "href": "getting-started.html#dockerpodman-compose-setup",
+    "title": "Getting Started",
+    "section": "Docker/Podman Compose Setup",
+    "text": "Docker/Podman Compose Setup\nNATS accounts must be created locally (with access to keys) and then pushed to the target NATS server. This section is intended as an example/rough-guide and assumes the NATS infrastructure as described in the nats-infra repo is up and running.\n\n1. Create the MYAPP-MINT auth-callout account\nexport OPERATOR_NAME=local-operator\nexport ACCOUNT_NAME=MYAPP-MINT\nexport NATS_CONTAINER=infra-team-nats-1\nexport NSC_CONTAINER=infra-team-nsc-admin-1\nexport OUTPUT_DIR=./nats-secrets\n\necho Creating account $ACCOUNT_NAME\n/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/main/scripts/nats-create-account.sh)\"\n\necho Enabling auth-callout for $ACCOUNT_NAME\n/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/main/scripts/nats-enable-auth-callout.sh)\"\n\necho Fetching signing keys for $ACCOUNT_NAME\n/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/main/scripts/nats-fetch-signing-creds.sh)\"\n\n\n2. Create the MYAPP account\nexport OPERATOR_NAME=local-operator\nexport ACCOUNT_NAME=MYAPP\nexport NATS_CONTAINER=infra-team-nats-1\nexport NSC_CONTAINER=infra-team-nsc-admin-1\nexport OUTPUT_DIR=./nats-secrets\n\necho Creating account $ACCOUNT_NAME\n/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/main/scripts/nats-create-account.sh)\"\n\necho Fetching signing keys for $ACCOUNT_NAME\n/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/main/scripts/nats-fetch-signing-creds.sh)\"\n\n\n3. Start the nats-iam broker instance\npodman compose -f compose-iam.yml -p dev-team up -d",
     "crumbs": [
       "Home",
-      "Helm Chart"
+      "Getting Started"
     ]
   },
   {
-    "objectID": "helm.html#kubernetes-secrets",
-    "href": "helm.html#kubernetes-secrets",
-    "title": "Helm Chart",
-    "section": "Kubernetes Secrets",
-    "text": "Kubernetes Secrets\nA set of credentials (secrets) must be mounted into the nats-iam-broker pod. These credentials are:\n\nsigning key for the MINT account\nuser-creds for the MINT account’s auth-callout user\n(optional) xkey for the auth-callout service to communicate with nats-server\nfor each application account:\n\nthe public key\nthe signing key\n\n\nGiven a folder of secrets, the script below will create a K8s Secrets yaml in the expected format:\necho Creating kubernetes secrets...\ncurl -fsSL https://raw.githubusercontent.com/jr200/nats-infra/refs/heads/main/scripts/k8s-make-nats-secrets.sh \\\n  | bash -s -- &lt;&lt;secrets_folder&gt;&gt;\nThe generated nats-secrets.yaml can be uploaded to the nats-iam-broker target namespace.",
+    "objectID": "getting-started.html#kubernetes-setup",
+    "href": "getting-started.html#kubernetes-setup",
+    "title": "Getting Started",
+    "section": "Kubernetes Setup",
+    "text": "Kubernetes Setup\nSee the Helm Chart page for deploying on Kubernetes using the official Helm chart.",
     "crumbs": [
       "Home",
-      "Helm Chart"
-    ]
-  },
-  {
-    "objectID": "helm.html#configuration",
-    "href": "helm.html#configuration",
-    "title": "Helm Chart",
-    "section": "Configuration",
-    "text": "Configuration\nThe chart renders the complete application config as a single ConfigMap mounted at /config/config.yaml. All application settings are configured under config: and server: in values.yaml.\n\nServer Settings\n\n\n\n\n\n\n\n\nParameter\nDescription\nDefault\n\n\n\n\nserver.log_level\nLog level (disabled, panic, fatal, error, warn, info, debug, trace)\ninfo\n\n\nserver.log_format\nLog format (json, human)\njson\n\n\nserver.log_sensitive\nEnable sensitive logging for debugging\nfalse\n\n\nserver.metrics\nEnable Prometheus metrics endpoint\nfalse\n\n\nserver.metrics_port\nPort for the metrics HTTP server\n8080\n\n\nserver.watch\nEnable hot-reload of config files\nfalse\n\n\nserver.serviceMonitor.enabled\nCreate a Prometheus ServiceMonitor resource\nfalse\n\n\nserver.serviceMonitor.interval\nPrometheus scrape interval\n30s\n\n\nserver.serviceMonitor.labels\nAdditional labels for the ServiceMonitor\n{}\n\n\n\n\n\nApplication Config\n\n\n\n\n\n\n\n\nParameter\nDescription\nDefault\n\n\n\n\nconfig.nats.url\nNATS server URL\nnats://nats:4222\n\n\nconfig.nats.jwt_expiry_bounds.min\nMinimum lifetime for minted NATS JWTs\n1m\n\n\nconfig.nats.jwt_expiry_bounds.max\nMaximum lifetime for minted NATS JWTs\n24h\n\n\nconfig.service.name\nService name (required)\n\"\"\n\n\nconfig.service.version\nService version, semver (required)\n0.1.0\n\n\nconfig.service.description\nService description (required)\n\"\"\n\n\nconfig.service.creds_file\nPath to NATS user credentials file\n/secrets/user.creds\n\n\nconfig.service.account.name\nAccount name (metadata)\n\"\"\n\n\nconfig.service.account.signing_nkey\nSigning nkey (supports Go templates)\n\"\"\n\n\nconfig.service.account.xkey_seed\nxkey seed for encrypted communication (supports Go templates)\n\"\"\n\n\nconfig.idp\nList of IDP configurations\n[]\n\n\nconfig.rbac.token_max_expiration\nDefault max expiry for minted NATS JWTs\n8h\n\n\nconfig.rbac.role_binding_matching_strategy\nRole binding matching strategy\nbest_match\n\n\nconfig.rbac.auto_accounts_dir\nDirectory to scan for auto-discovered accounts\n-\n\n\nconfig.rbac.user_accounts\nList of user accounts\n[]\n\n\nconfig.rbac.roles\nList of roles\n[]\n\n\nconfig.rbac.role_binding\nList of role bindings\n[]\n\n\n\n\n\nDeployment Settings\n\n\n\n\n\n\n\n\nParameter\nDescription\nDefault\n\n\n\n\nreplicaCount\nNumber of replicas\n1\n\n\nimage.repository\nDocker image repository\nghcr.io/jr200-labs/nats-iam-broker\n\n\nimage.pullPolicy\nImage pull policy\nIfNotPresent\n\n\nimage.tag\nOverride the image tag (default: chart appVersion)\n\"\"\n\n\nimagePullSecrets\nDocker registry secrets\n[]\n\n\nnameOverride\nOverride the chart name\n\"\"\n\n\nfullnameOverride\nOverride the full release name\n\"\"\n\n\nserviceAccount.create\nCreate a service account\ntrue\n\n\nserviceAccount.automount\nAutomount service account API credentials\ntrue\n\n\nserviceAccount.annotations\nAnnotations for the service account\n{}\n\n\nserviceAccount.name\nService account name\n\"\"\n\n\npodAnnotations\nAdditional pod annotations\n{}\n\n\npodLabels\nAdditional pod labels\n{}\n\n\npodSecurityContext\nPod security context\n{}\n\n\nsecurityContext\nContainer security context\n{}\n\n\nresources\nResource requests and limits\n{}\n\n\nnodeSelector\nNode selector\n{}\n\n\ntolerations\nTolerations\n[]\n\n\naffinity\nAffinity rules\n{}\n\n\nenvFrom\nInject env vars from Secrets/ConfigMaps\n[]\n\n\nenv\nAdditional env vars\n[]\n\n\nvolumes\nAdditional volumes\n[]\n\n\nvolumeMounts\nAdditional volume mounts\n[]\n\n\n\nFor a complete list of configuration options, see the values.yaml file.",
-    "crumbs": [
-      "Home",
-      "Helm Chart"
+      "Getting Started"
     ]
   },
   {
@@ -529,6 +530,17 @@
     "crumbs": [
       "Home",
       "nats-iam-broker"
+    ]
+  },
+  {
+    "objectID": "references.html",
+    "href": "references.html",
+    "title": "References",
+    "section": "",
+    "text": "Synadia Auth Callout (YouTube)\nSynadia Decentralised Auth Callout (YouTube)\nNATS by Example: Decentralized Auth Callout\nRethinking Connectivity 19: Auth Callout",
+    "crumbs": [
+      "Home",
+      "References"
     ]
   }
 ]

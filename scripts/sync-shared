@@ -122,8 +122,11 @@ fetch_workflow() {
         rm -f "$staged"
         return 1
     fi
-    if [[ "$workflow" = ci-docker || "$workflow" = ci-docker-seed ]]; then
-        local timeout ignored event
+    if [[ "$workflow" = commitlint && "$consolidate_hygiene" == true ]]; then
+        yq -i '.jobs.commitlint.with."consolidated-hygiene" = true' "$staged" || return 1
+    fi
+    if [[ "$workflow" = ci-docker ]]; then
+        local timeout ignored
         ignored=$(yq -o=json -I=0 '.["docker-ci-paths-ignore"] // []' "$CONFIG") || return 1
         if [[ "$ignored" != '[]' ]]; then
             if ! printf '%s\n' "$ignored" | yq -e 'tag == "!!seq" and (map(select(tag != "!!str" or . == "")) | length == 0)' >/dev/null; then
@@ -131,9 +134,7 @@ fetch_workflow() {
                 rm -f "$staged"
                 return 1
             fi
-            event=pull_request
-            [[ "$workflow" != ci-docker-seed ]] || event=push
-            EVENT="$event" IGNORED="$ignored" yq -i '.on[strenv(EVENT)].paths-ignore = (strenv(IGNORED) | from_json)' "$staged" || return 1
+            IGNORED="$ignored" yq -i '.on.pull_request.paths-ignore = (strenv(IGNORED) | from_json)' "$staged" || return 1
         fi
         timeout=$(yq -r '.["docker-ci-timeout-minutes"] // 0' "$CONFIG") || return 1
         if [[ ! "$timeout" =~ ^(0|[1-9][0-9]*)$ ]] || (( timeout > 360 )); then
@@ -141,12 +142,35 @@ fetch_workflow() {
             rm -f "$staged"
             return 1
         fi
+        if [[ "$rust_bazel_image_ci" == true ]]; then
+            yq -i '.on.push.branches = ["master", "main"] | .jobs.ci.with."rust-format" = true' "$staged" || return 1
+        fi
+        if yq -e '.workflows[] | select(. == "docker-ci-seed")' "$CONFIG" >/dev/null; then
+            JOB_CONDITION="github.event_name != 'push' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)" \
+                yq -i '.on.push.branches = ["**"] | .jobs.ci.if = strenv(JOB_CONDITION) | .jobs.ci.with."seed-before-verify" = true' "$staged" || return 1
+            if [[ "$ignored" != '[]' ]]; then
+                IGNORED="$ignored" yq -i '.on.push.paths-ignore = (strenv(IGNORED) | from_json)' "$staged" || return 1
+            fi
+        fi
         if (( timeout > 0 )); then
             TIMEOUT_MINUTES="$timeout" yq -i '.jobs.ci.with.["timeout-minutes"] = env(TIMEOUT_MINUTES)' "$staged" || return 1
         fi
         if [[ "$workflow" = ci-docker ]] && yq -e '.["docker-ci-ghcr-read"] == true' "$CONFIG" >/dev/null; then
             yq -i '.permissions.packages = "read" | .jobs.ci.uses = "jr200-labs/github-action-templates/.github/workflows/ci_docker_ghcr.yaml@master"' "$staged" || return 1
         fi
+    fi
+    if [[ "$workflow" = ci-node-integration ]] && yq -e 'has("node-integration-push-paths")' "$CONFIG" >/dev/null; then
+        local paths
+        paths=$(yq -o=json -I=0 '."node-integration-push-paths"' "$CONFIG") || return 1
+        if ! printf '%s\n' "$paths" | yq -p=json -e 'tag == "!!seq" and length > 0 and (map(select(tag != "!!str" or . == "")) | length == 0)' >/dev/null; then
+            warn "node-integration-push-paths must be a nonempty list of path patterns"
+            rm -f "$staged"
+            return 1
+        fi
+        PATHS_JSON="$paths" yq -i '.on.push.paths = (strenv(PATHS_JSON) | from_json)' "$staged" || return 1
+    fi
+    if [[ "$workflow" = ci-node || "$workflow" = ci-node-size-limit ]] && has_resolved_workflow ci-node-integration; then
+        yq -i '.jobs.ci.with."run-integration" = false' "$staged" || return 1
     fi
     if [[ "$workflow" = ci-rust ]]; then
         local bazel targets
@@ -345,7 +369,7 @@ cleanup_duplicate_workflow_hygiene_jobs() {
         echo "updated: ${ci_file} removed duplicate commitlint job"
     fi
 
-    if has_resolved_workflow lint-pr-metadata && is_gat_lint_pr_metadata_job "$ci_file"; then
+    if { has_resolved_workflow lint-pr-metadata || [[ "$consolidate_hygiene" == true ]]; } && is_gat_lint_pr_metadata_job "$ci_file"; then
         yq -i 'del(.jobs."lint-pr-metadata")' "$ci_file"
         echo "updated: ${ci_file} removed duplicate lint-pr-metadata job"
     fi
@@ -385,6 +409,30 @@ if ! WORKFLOWS=$(resolve_workflows); then
     exit 0
 fi
 [ -z "$WORKFLOWS" ] && die "no workflows resolved"
+
+# Keep the existing required commitlint check name during the migration.
+consolidate_hygiene=false
+if yq -e '."consolidate-hygiene" == true' "$CONFIG" >/dev/null; then
+    has_resolved_workflow commitlint || die "consolidate-hygiene requires the hygiene group"
+    consolidate_hygiene=true
+    WORKFLOWS=$(sed -E '/^(drift-check|lint-pr-metadata|lint-no-auto-merge|lint-version-downgrades|lint-workflow-runners)$/d' <<<"$WORKFLOWS")
+fi
+
+# Run Rust formatting in the Docker CI job when that job also owns testing
+# and Clippy. Keep standalone Rust CI for consumers without this coverage.
+rust_bazel_image_ci=false
+if has_resolved_workflow ci-rust && [[ -f .github/images.yaml ]] &&
+        yq -e '.images[] | select(has("ci-bazel-test-targets") and .["ci-bazel-clippy"] == true)' .github/images.yaml >/dev/null; then
+    has_resolved_workflow ci-docker || die "Bazel image CI requires the docker-ci group"
+    if yq -e '.["rust-bazel"] == false' "$CONFIG" >/dev/null; then
+        die "Bazel image CI requires rust-bazel to be enabled"
+    fi
+    if yq -e '(.["docker-ci-paths-ignore"] // []) | length > 0' "$CONFIG" >/dev/null; then
+        die "Bazel image CI requires Docker CI on every pull request"
+    fi
+    rust_bazel_image_ci=true
+    WORKFLOWS=$(sed '/^ci-rust$/d' <<<"$WORKFLOWS")
+fi
 
 # Resolve optional repository-relative supporting files declared by groups.
 resolve_files() {
@@ -557,7 +605,7 @@ case "$MODE" in
             echo "drift: ${WORKFLOWS_DIR}/ci.yaml has duplicate commitlint job; run ./scripts/sync-shared"
             rc=1
         fi
-        if has_resolved_workflow lint-pr-metadata && is_gat_lint_pr_metadata_job "${WORKFLOWS_DIR}/ci.yaml"; then
+        if { has_resolved_workflow lint-pr-metadata || [[ "$consolidate_hygiene" == true ]]; } && is_gat_lint_pr_metadata_job "${WORKFLOWS_DIR}/ci.yaml"; then
             echo "drift: ${WORKFLOWS_DIR}/ci.yaml has duplicate lint-pr-metadata job; run ./scripts/sync-shared"
             rc=1
         fi

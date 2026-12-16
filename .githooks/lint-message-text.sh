@@ -29,6 +29,8 @@ for raw in $blocked_terms; do
     term="$(printf '%s' "$raw" | xargs)"
     IFS=,
     [ -n "$term" ] || continue
+    # Allow the Rust tool name even when a legacy CSV lists it.
+    case "$term" in [Cc][Aa][Rr][Gg][Oo]) continue ;; esac
     # Package names, paths, and identifiers may legitimately contain a blocked
     # term. Match only standalone words, while treating common identifier
     # separators as part of the surrounding token.

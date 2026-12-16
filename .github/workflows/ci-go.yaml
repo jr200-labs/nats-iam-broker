@@ -14,6 +14,10 @@ permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: ${{ format('pr-validation:{0}:{1}', github.workflow_ref, github.event.pull_request.number || github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ci:
     uses: jr200-labs/github-action-templates/.github/workflows/ci_go.yaml@master

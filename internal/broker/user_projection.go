@@ -35,7 +35,21 @@ type UserProjection struct {
 	MaxClaimsAge Duration            `yaml:"max_claims_age"`
 	MaxTags      int                 `yaml:"max_tags"`
 	Tags         []ProjectionTagRule `yaml:"tags"`
+	Device       *DeviceProof        `yaml:"device"`
 	compiled     *compiledProjection
+}
+
+// DeviceProof configures proof of possession and an optional device status lookup.
+type DeviceProof struct {
+	Required bool            `yaml:"required"`
+	Registry *DeviceRegistry `yaml:"registry"`
+}
+
+// DeviceRegistry points to a JetStream key-value bucket.
+type DeviceRegistry struct {
+	Bucket    string    `yaml:"bucket"`
+	APIPrefix string    `yaml:"api_prefix"`
+	Timeout   *Duration `yaml:"timeout"`
 }
 
 // ProjectionTagRule maps verified claims to one set of lowercase tag values.
@@ -62,15 +76,18 @@ type VerifiedIdentity struct {
 	IDP        map[string]interface{}
 	Connection map[string]interface{}
 	Server     map[string]interface{}
+	Device     map[string]interface{}
 	IssuedAt   time.Time
 	VerifiedAt time.Time
 }
 
 // NatsUser is the complete projection result. No partial result is returned.
 type NatsUser struct {
-	Name       string
-	Tags       map[string][]string
-	FreshUntil time.Time
+	Name         string
+	Tags         map[string][]string
+	FreshUntil   time.Time
+	deviceID     string
+	deviceStatus string
 }
 
 // ProjectionError has bounded, non-sensitive fields safe to log by default.
@@ -146,6 +163,14 @@ func (r *UserProjection) compile(multipleIDPs bool) error {
 		}
 		compiled.tags = append(compiled.tags, program)
 	}
+	if r.Device == nil && compiled.reads["device"] {
+		return fmt.Errorf("user_projection rules reading device require a device section")
+	}
+	if r.Device != nil && r.Device.Registry != nil {
+		if err := r.Device.Registry.validate(); err != nil {
+			return err
+		}
+	}
 	r.compiled = compiled
 	return nil
 }
@@ -165,7 +190,7 @@ func (v *projectionSyntax) Visit(node *ast.Node) {
 	switch n := (*node).(type) {
 	case *ast.IdentifierNode:
 		switch n.Value {
-		case "id_token", "userinfo", "idp", "connection", "server":
+		case "id_token", "userinfo", "idp", "connection", "server", "device":
 			v.reads[n.Value] = true
 		case "capture", "digest":
 		default:
@@ -295,7 +320,7 @@ func projectionCapture(value interface{}, re *regexp.Regexp) ([]string, error) {
 func projectionEnvironment(identity VerifiedIdentity, patterns map[string]*regexp.Regexp) map[string]interface{} {
 	return map[string]interface{}{
 		"id_token": identity.IDToken, "userinfo": identity.UserInfo, "idp": identity.IDP,
-		"connection": identity.Connection, "server": identity.Server,
+		"connection": identity.Connection, "server": identity.Server, "device": identity.Device,
 		"capture": func(value interface{}, pattern string) ([]string, error) {
 			re := patterns[pattern]
 			if re == nil {
@@ -313,7 +338,11 @@ func (r *UserProjection) Project(identity VerifiedIdentity) (*NatsUser, error) {
 		return nil, projectionError("Evaluation", "configuration")
 	}
 	// Bound actual input independently of the expression VM's allocation budget.
-	data, err := json.Marshal([]interface{}{identity.IDToken, identity.UserInfo, identity.IDP, identity.Connection, identity.Server})
+	inputs := []interface{}{identity.IDToken, identity.UserInfo, identity.IDP, identity.Connection, identity.Server}
+	if identity.Device != nil {
+		inputs = append(inputs, identity.Device)
+	}
+	data, err := json.Marshal(inputs)
 	if err != nil || len(data) > projectionMaxInputBytes {
 		return nil, projectionLimitError("identity", len(data), projectionMaxInputBytes)
 	}
@@ -359,29 +388,9 @@ func (r *UserProjection) Project(identity VerifiedIdentity) (*NatsUser, error) {
 		}
 		return value, nil
 	}
-	value, err := eval(r.compiled.name, "name")
+	name, err := r.ProjectName(identity)
 	if err != nil {
 		return nil, err
-	}
-
-	// Even a digest or a provider prefix must not turn an absent subject into a
-	// shared, apparently valid identity.
-	subject, subjectIsString := identity.IDToken["sub"].(string)
-	if !subjectIsString {
-		return nil, projectionTypeError("name", identity.IDToken["sub"])
-	}
-	if subject == "" {
-		return nil, projectionError("Missing", "name")
-	}
-	name, ok := value.(string)
-	if !ok {
-		return nil, projectionTypeError("name", value)
-	}
-	if name == "" {
-		return nil, projectionError("Missing", "name")
-	}
-	if !validProjectionToken(name, false) {
-		return nil, projectionTokenError("name", name, false)
 	}
 	user.Name = name
 	total := 0
@@ -420,6 +429,41 @@ func (r *UserProjection) Project(identity VerifiedIdentity) (*NatsUser, error) {
 		user.Tags[rule.Key] = sorted
 	}
 	return user, nil
+}
+
+// ProjectName evaluates the same identity name used for access and registry keys.
+func (r *UserProjection) ProjectName(identity VerifiedIdentity) (string, error) {
+	if r.compiled == nil {
+		return "", projectionError("Evaluation", "configuration")
+	}
+	// Name can read only the verified string subject and configured IdP key.
+	subject, subjectIsString := identity.IDToken["sub"].(string)
+	if len(subject) > projectionMaxInputBytes {
+		return "", projectionLimitError("identity", len(subject), projectionMaxInputBytes)
+	}
+	env := projectionEnvironment(identity, r.compiled.patterns)
+	machine := vm.VM{MemoryBudget: projectionMemoryBudget}
+	value, err := machine.Run(r.compiled.name, env)
+	if err != nil {
+		return "", projectionError("Evaluation", "name")
+	}
+	if !subjectIsString {
+		return "", projectionTypeError("name", identity.IDToken["sub"])
+	}
+	if subject == "" {
+		return "", projectionError("Missing", "name")
+	}
+	name, ok := value.(string)
+	if !ok {
+		return "", projectionTypeError("name", value)
+	}
+	if name == "" {
+		return "", projectionError("Missing", "name")
+	}
+	if !validProjectionToken(name, false) {
+		return "", projectionTokenError("name", name, false)
+	}
+	return name, nil
 }
 
 func (u *NatsUser) mapping() map[string]interface{} {

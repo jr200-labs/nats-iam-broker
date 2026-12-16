@@ -172,7 +172,9 @@ func (a *AuthService) Handle(inRequest micro.Request) {
 // extractTraceContext tries to extract a W3C traceparent from the auth request's
 // ConnectOptions (Token or Password field) by parsing it as a TokenRequest JSON.
 func (a *AuthService) extractTraceContext(rc *jwt.AuthorizationRequestClaims) context.Context {
-	var tokenReq TokenRequest
+	var tokenReq struct {
+		Traceparent string `json:"traceparent"`
+	}
 	raw := rc.ConnectOptions.Token
 	if raw == "" {
 		raw = rc.ConnectOptions.Password

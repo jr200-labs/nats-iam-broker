@@ -196,6 +196,7 @@ func (cw *ConfigWatcher) reload() error {
 	}
 
 	cw.state.Store(newState)
+	newCM.logDeviceProjections()
 
 	zap.L().Info("configuration swapped",
 		zap.Int("idp_count", len(newConfig.Idp)),

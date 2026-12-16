@@ -36,7 +36,7 @@ Tokens contain 1–256 bytes of printable ASCII excluding whitespace, `.`, `*`, 
 
 ## Trusted inputs and expression limits
 
-Expressions can access `id_token` (mapped claims with protected signed registered fields), `userinfo` (separate, unmapped response), `idp` (`key`, `description`, `issuer_url`, `client_id`), `connection` (`host`, `type`, `kind`, `tls_verified`), and `server` (`name`, `cluster`, `tags`). `tls_verified` means the callout contains a nonempty verified client-certificate chain; it does not merely mean TLS was used. No CONNECT options, client name, client tags, IO functions or clock functions are exposed.
+Expressions can access `id_token` (mapped claims with protected signed registered fields), `userinfo` (separate, unmapped response), `idp` (`key`, `description`, `issuer_url`, `client_id`), `connection` (`host`, `type`, `kind`, `tls_verified`), and `server` (`name`, `cluster`, `tags`). A projection with a `device` section also reads verified `device.id` and, when configured, `device.status`. `tls_verified` means the callout contains a nonempty verified client-certificate chain; it does not merely mean TLS was used. No CONNECT options, client name, client tags, IO functions or clock functions are exposed.
 
 The initial expression subset supports literal member access, arrays, conditionals, comparisons, membership, logical operators, coalescing, concatenation, and two pure helpers:
 
@@ -55,6 +55,67 @@ UserInfo is fetched on every connection if any rule references it, regardless of
 
 The projector returns typed `Missing`, `WrongType`, `NotAToken`, `TooMany`, `Stale`, `Unavailable` or `Evaluation` refusals. Logs contain bounded kind/output/type/reason metadata, counts/limits, namespace and as-of time; claim values and evaluator messages are excluded. Clients receive generic authorization failure. `nats_iam_broker_user_projection_errors_total{idp,kind}` counts refusals during projection. `ProjectionError` supplies structured namespace/as-of, count/max, reason and found-type fields without embedding claim values. Metrics may be registered with `metrics.NewWithRegisterer` for isolated broker instances.
 
+## Device proof and registry
+
+Add `device` to the global or per-IdP projection to verify device proof. For example, this projection reserves the `device` tag for enrolled devices and emits an `unenrolled` tag for proven devices awaiting enrollment.
+
+```yaml
+rbac:
+  user_projection:
+    name: id_token.sub
+    max_claims_age: 1h
+    device:
+      required: true
+      registry:
+        bucket: DEVICES
+        api_prefix: "$JS.users.API"
+        timeout: 1s
+    tags:
+      - key: device
+        values: 'device.status == "enrolled" ? [device.id] : nil'
+        max_values: 1
+      - key: unenrolled
+        values: 'device.status != "enrolled" ? [device.id] : nil'
+        max_values: 1
+```
+
+The client sends `device_key` and `device_sig` alongside `id_token` in the token request before `CONNECT`. Both values use unpadded base64url. The key is the 32-byte raw Ed25519 public key. The 64-byte signature covers the UTF-8 bytes of `nats-iam-broker/device/v1`, an LF byte, and the nonce exactly as sent in `INFO`. The sentinel must also sign the server nonce with its NATS JWT credentials or nkey so the server includes it in the authorization request.
+
+1. The broker evaluates the projected identity name after verifying the ID token and fetching any required UserInfo.
+2. It validates the proof against the server-vouched nonce. The device id is the first 16 bytes of SHA-256 of the raw public key, encoded as 32 lowercase hex characters.
+3. If configured, it reads the registry on each proven admission using the stream leader. The key is `<identity>.<device>`, where `<identity>` is the first 16 bytes of SHA-256 of the projected name in lowercase hex and `<device>` is the device id.
+4. The broker supplies the verified device facts to the projection. Bindings and templates receive the tags emitted by the rules. The audit event includes `device` and, if present, `device_status`.
+
+Registry values are JSON objects with a `status` of `pending`, `enrolled`, or `revoked`. An absent record or delete/purge marker yields `new`. A revoked device is refused before projection rules run. An unavailable registry or malformed reply also refuses admission. The broker reads the bucket and application code writes it. To revoke an already connected device promptly, write `revoked`, close the identity's active connections, and repeat after the auth callout timeout. Other devices can reconnect.
+
+Use `device.required: true` to refuse clients that omit proof. With the default `false`, a client that omits both proof fields has no device facts. Optional tag rules that emit `[device.id]` should guard on `device.id != nil`. Malformed or invalid proof is always refused when the projection enables device proof. Without a registry, proof supplies `device.id` and leaves `device.status` absent. Device proof does not change the credential's expiry.
+
+The registry timeout defaults to 1s and accepts 1ms through 10s. Keep it shorter than the server's auth callout timeout. The broker publishes only to the configured prefix's `STREAM.MSG.GET.KV_<bucket>` subject for the lookup. For a cross-account bucket, export that one service subject and import it under the chosen prefix in the broker account. The default prefix is `$JS.API`.
+
+With nats.go, wrap the sentinel's `SignatureCB` and use `TokenHandler` to supply the token request. nats.go v1.56.0 invokes the signature callback before reading the token for each CONNECT. Keep the token state local to each connection.
+
+```go
+var tokenRequest string
+proof := func(o *nats.Options) error {
+    signSentinel := o.SignatureCB
+    o.SignatureCB = func(nonce []byte) ([]byte, error) {
+        payload := append([]byte("nats-iam-broker/device/v1\n"), nonce...)
+        data, err := json.Marshal(map[string]string{
+            "id_token": idToken,
+            "device_key": base64.RawURLEncoding.EncodeToString(publicKey),
+            "device_sig": base64.RawURLEncoding.EncodeToString(ed25519.Sign(privateKey, payload)),
+        })
+        if err != nil {
+            return nil, err
+        }
+        tokenRequest = string(data)
+        return signSentinel(nonce)
+    }
+    return nats.TokenHandler(func() string { return tokenRequest })(o)
+}
+nc, err := nats.Connect(url, nats.UserCredentials(credsFile), proof)
+```
+
 ## Bindings, templates and issuance
 
 Role expressions see `user`, for example `'"waiter" in user.tags.role'`. Go templates see `.user`, for example `cmd.*.{{ .user.name }}.*`. A raw claim named `user` cannot populate or shadow this reserved name in either context, including on providers without an active projection. Those providers can still use legacy bindings on other claim names; a raw `user` object never satisfies a projection-based binding or template. It remains available to projection expressions under its input namespace. Projected issuance removes the old free-text audit tag; the audit event includes `authorized_user` in addition to existing fields.
@@ -67,21 +128,21 @@ The embedded-server integration tests exercise real scoped issuance, projected m
 
 ## Consumer ownership and inbox isolation
 
-The source draft's JetStream sketch is intentionally preserved, but its arbitrary consumer names and shared `_INBOX.>` subscription should not be deployed as an isolation policy. A stricter pull-consumer template ties every API and acknowledgement to the projected name:
+The pull-consumer template ties the APIs, acknowledgements, and reply subscriptions to the enrolled device and projected name.
 
 ```text
-pub.allow  $JS.API.CONSUMER.CREATE.{{tag(read)}}.{{name()}}.{{tag(read)}}.>
-           $JS.API.CONSUMER.INFO.{{tag(read)}}.{{name()}}
-           $JS.API.CONSUMER.MSG.NEXT.{{tag(read)}}.{{name()}}
-           $JS.API.CONSUMER.DELETE.{{tag(read)}}.{{name()}}
-           $JS.ACK.{{tag(read)}}.{{name()}}.>
-           $JS.ACK.*.*.{{tag(read)}}.{{name()}}.>
-sub.allow  _INBOX.{{name()}}.>
+pub.allow  $JS.API.CONSUMER.CREATE.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}.{{tag(read)}}.>
+           $JS.API.CONSUMER.INFO.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}
+           $JS.API.CONSUMER.MSG.NEXT.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}
+           $JS.API.CONSUMER.DELETE.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}
+           $JS.ACK.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}.>
+           $JS.ACK.*.*.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}.>
+sub.allow  _INBOX.{{name()}}.{{tag(device)}}.>
 ```
 
-This example assumes each table's stream and subject prefix are named after that table. Configure the client inbox prefix as `_INBOX.<projected-name>` (for Go, `nats.CustomInboxPrefix`) and the consumer name as the projected name. Multiple connections for the same identity intentionally share that identity's consumer. The two acknowledgement rules accommodate the standard and domain/account-prefixed formats; deployment acceptance must use the server's actual format and topology.
+This example assumes each table's stream and subject prefix are named after that table. Configure the client inbox prefix as `_INBOX.<projected-name>.<device-id>` (for Go, `nats.CustomInboxPrefix`) and use `READ-<device-id>-<projected-name>` as the consumer name. Each enrolled device of the identity has its own consumer and reply inbox. A digest-based projected name also keeps the resulting consumer name within the NATS length limit. The two acknowledgement rules accommodate the standard and domain/account-prefixed formats; deployment acceptance must use the server's actual format and topology.
 
-The integration test creates and reads both granted streams and acknowledges deliveries. It refuses cross-user consumer creation, updates, deletion and pulls, another user's acknowledgement subject and inbox subscription, and an ungranted table. It also verifies that the server rejects an allowed API subject whose payload names a different consumer. No permission to create an unfiltered consumer is granted.
+The device integration test creates, reads and deletes each enrolled device’s consumer and checks cross-device permission refusals. The original projection integration test creates and reads both granted streams and acknowledges deliveries. It refuses cross-user consumer creation, updates, deletion and pulls, another user's acknowledgement subject and inbox subscription, and an ungranted table. It also verifies that the server rejects an allowed API subject whose payload names a different consumer. No permission to create an unfiltered consumer is granted.
 
 ## Legacy migration and compatibility
 

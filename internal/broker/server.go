@@ -91,6 +91,8 @@ func StartWithContext(ctx context.Context, configFiles []string, cliOpts *Option
 		}()
 	}
 
+	configManager.logDeviceProjections()
+
 	// Start metrics server if enabled
 	var m *metrics.Metrics
 	var health *metrics.HealthChecker

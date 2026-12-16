@@ -5,10 +5,14 @@ import (
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/jr200-labs/nats-iam-broker/internal/metrics"
 	"github.com/nats-io/jwt/v2"
+	"github.com/nats-io/nats.go"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 )
 
-func projectVerifiedUser(ctx context.Context, rules *UserProjection, claims *IdpJwtClaims, verifier *IdpAndJwtVerifier, token *oidc.IDToken, tokens TokenRequest, request *jwt.AuthorizationRequestClaims) (*NatsUser, error) {
+func projectVerifiedUser(ctx context.Context, nc *nats.Conn, m *metrics.Metrics, rules *UserProjection, claims *IdpJwtClaims, verifier *IdpAndJwtVerifier, token *oidc.IDToken, tokens TokenRequest, request *jwt.AuthorizationRequestClaims) (*NatsUser, error) {
 	idp := verifier.config
 	identity := VerifiedIdentity{
 		IDToken: claims.toMap(), IssuedAt: token.IssuedAt, VerifiedAt: time.Now(),
@@ -35,7 +39,99 @@ func projectVerifiedUser(ctx context.Context, rules *UserProjection, claims *Idp
 		}
 		identity.UserInfo = info
 	}
-	return rules.Project(identity)
+	if rules.Device == nil {
+		return rules.Project(identity)
+	}
+
+	name, err := rules.ProjectName(identity)
+	if err != nil {
+		return nil, err
+	}
+	logSensitive := verifier.verifier.ctx.Options.LogSensitive
+	id, refusal := verifyDeviceProof(ctx, m, idp.Key, rules.Device.Required, tokens, request.ClientInformation.Nonce, logSensitive)
+	if refusal != nil {
+		return nil, refusal
+	}
+	var status string
+	if id != "" {
+		identity.Device = map[string]interface{}{"id": id}
+		if rules.Device.Registry != nil {
+			status, refusal = lookupDeviceStatus(ctx, nc, m, idp.Key, rules.Device.Registry, name, id, logSensitive)
+			if refusal != nil {
+				return nil, refusal
+			}
+			identity.Device["status"] = status
+		}
+	}
+	user, err := rules.Project(identity)
+	if err != nil {
+		return nil, err
+	}
+	user.deviceID, user.deviceStatus = id, status
+	return user, nil
+}
+
+func verifyDeviceProof(ctx context.Context, m *metrics.Metrics, idp string, required bool, tokens TokenRequest, nonce string, logSensitive bool) (string, *ProjectionError) {
+	_, span := getTracer().Start(ctx, "auth.callout.prove_device")
+	defer span.End()
+	var id string
+	var refusal *ProjectionError
+	switch {
+	case tokens.deviceKeyPresent != tokens.deviceSigPresent:
+		refusal = deviceRefusal("DeviceMalformed", "one_field")
+	case tokens.invalidDeviceEncoding:
+		refusal = deviceRefusal("DeviceMalformed", "encoding")
+	default:
+		id, refusal = proveDevice(tokens.DeviceKey, tokens.DeviceSig, nonce)
+	}
+
+	var result string
+	switch {
+	case refusal != nil && refusal.Kind == "DeviceMalformed":
+		result = "malformed"
+	case refusal != nil:
+		result = "unproven"
+	case id == "":
+		result = "absent"
+		if required {
+			refusal = deviceRefusal("DeviceMissing", "absent")
+		}
+	default:
+		result = "proven"
+	}
+	if refusal != nil {
+		span.SetStatus(codes.Error, refusal.Kind)
+	}
+	span.SetAttributes(attribute.String("auth.device.result", result))
+	if logSensitive && id != "" {
+		span.SetAttributes(attribute.String("auth.device.id", id))
+	}
+	if m != nil {
+		m.DeviceProofsTotal.WithLabelValues(idp, result).Inc()
+	}
+	return id, refusal
+}
+
+func lookupDeviceStatus(ctx context.Context, nc *nats.Conn, m *metrics.Metrics, idp string, registry *DeviceRegistry, name, id string, logSensitive bool) (string, *ProjectionError) {
+	ctx, span := getTracer().Start(ctx, "auth.callout.device_registry")
+	defer span.End()
+	status, refusal, elapsed := readDeviceStatus(ctx, nc, registry, name, id)
+	span.SetAttributes(
+		attribute.String("auth.device.status", status),
+		attribute.String("messaging.system", "nats"),
+		attribute.String("messaging.destination.name", registry.requestSubject()),
+	)
+	if logSensitive {
+		span.SetAttributes(attribute.String("auth.device.id", id))
+	}
+	if refusal != nil {
+		span.SetStatus(codes.Error, refusal.Kind)
+	}
+	if m != nil {
+		m.DeviceRegistryReadsTotal.WithLabelValues(idp, status).Inc()
+		m.DeviceRegistryReadDuration.WithLabelValues(idp).Observe(elapsed.Seconds())
+	}
+	return status, refusal
 }
 
 func unavailableUserInfo(reason string) *ProjectionError {

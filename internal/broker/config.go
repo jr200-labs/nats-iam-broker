@@ -2,6 +2,7 @@ package broker
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -130,12 +131,45 @@ type NKey struct {
 }
 
 type TokenRequest struct {
-	AccessToken  string `json:"access_token"`
-	ExpiresIn    int    `json:"expires_in"`
-	IDToken      string `json:"id_token"`
-	RefreshToken string `json:"refresh_token"`
-	TokenType    string `json:"token_type"`
-	Traceparent  string `json:"traceparent"`
+	AccessToken           string `json:"access_token"`
+	ExpiresIn             int    `json:"expires_in"`
+	IDToken               string `json:"id_token"`
+	RefreshToken          string `json:"refresh_token"`
+	TokenType             string `json:"token_type"`
+	Traceparent           string `json:"traceparent"`
+	DeviceKey             string `json:"device_key,omitempty"`
+	DeviceSig             string `json:"device_sig,omitempty"`
+	deviceKeyPresent      bool
+	deviceSigPresent      bool
+	invalidDeviceEncoding bool
+}
+
+// UnmarshalJSON preserves the verified-token path when proof fields are supplied
+// with the wrong type. The projection, if enabled, classifies the refusal.
+func (r *TokenRequest) UnmarshalJSON(data []byte) error {
+	type fields TokenRequest
+	wire := struct {
+		*fields
+		Key json.RawMessage `json:"device_key"`
+		Sig json.RawMessage `json:"device_sig"`
+	}{fields: (*fields)(r)}
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	r.DeviceKey = decodeDeviceField(wire.Key)
+	r.DeviceSig = decodeDeviceField(wire.Sig)
+	r.deviceKeyPresent, r.deviceSigPresent = len(wire.Key) > 0, len(wire.Sig) > 0
+	r.invalidDeviceEncoding = r.deviceKeyPresent && r.DeviceKey == "" ||
+		r.deviceSigPresent && r.DeviceSig == ""
+	return nil
+}
+
+func decodeDeviceField(raw json.RawMessage) string {
+	var value string
+	if len(raw) == 0 || json.Unmarshal(raw, &value) != nil {
+		return ""
+	}
+	return value
 }
 
 type ConfigManager struct {

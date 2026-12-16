@@ -19,6 +19,7 @@ const (
 	labelAccount = "account"
 	labelIDP     = "idp"
 	labelStage   = "stage"
+	labelResult  = "result"
 
 	// Status values
 	StatusSuccess = "success"
@@ -34,15 +35,18 @@ const (
 
 // Metrics holds all prometheus metrics for the broker.
 type Metrics struct {
-	UserProjectionErrors *prometheus.CounterVec
-	AuthRequestsTotal    *prometheus.CounterVec
-	AuthRequestDuration  *prometheus.HistogramVec
-	AuthRequestsInFlight prometheus.Gauge
-	TokensMinted         *prometheus.CounterVec
-	IDPVerifyTotal       *prometheus.CounterVec
-	IDPVerifyDuration    *prometheus.HistogramVec
-	RequestErrors        *prometheus.CounterVec
-	ResponseErrors       *prometheus.CounterVec
+	UserProjectionErrors       *prometheus.CounterVec
+	DeviceProofsTotal          *prometheus.CounterVec
+	DeviceRegistryReadsTotal   *prometheus.CounterVec
+	DeviceRegistryReadDuration *prometheus.HistogramVec
+	AuthRequestsTotal          *prometheus.CounterVec
+	AuthRequestDuration        *prometheus.HistogramVec
+	AuthRequestsInFlight       prometheus.Gauge
+	TokensMinted               *prometheus.CounterVec
+	IDPVerifyTotal             *prometheus.CounterVec
+	IDPVerifyDuration          *prometheus.HistogramVec
+	RequestErrors              *prometheus.CounterVec
+	ResponseErrors             *prometheus.CounterVec
 }
 
 // New creates and registers all prometheus metrics.
@@ -54,6 +58,16 @@ func NewWithRegisterer(registerer prometheus.Registerer) *Metrics {
 		UserProjectionErrors: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Namespace: namespace, Name: "user_projection_errors_total", Help: "Projection refusals by IdP and bounded error kind.",
 		}, []string{labelIDP, "kind"}),
+		DeviceProofsTotal: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Namespace: namespace, Name: "device_proofs_total", Help: "Device proof attempts by IdP and result.",
+		}, []string{labelIDP, labelResult}),
+		DeviceRegistryReadsTotal: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Namespace: namespace, Name: "device_registry_reads_total", Help: "Device registry reads by IdP and result.",
+		}, []string{labelIDP, labelResult}),
+		DeviceRegistryReadDuration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
+			Namespace: namespace, Name: "device_registry_read_duration_seconds", Help: "Device registry read duration in seconds.",
+			Buckets: []float64{0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1},
+		}, []string{labelIDP}),
 		AuthRequestsTotal: prometheus.NewCounterVec(
 			prometheus.CounterOpts{
 				Namespace: namespace,
@@ -123,6 +137,9 @@ func NewWithRegisterer(registerer prometheus.Registerer) *Metrics {
 
 	registerer.MustRegister(
 		m.UserProjectionErrors,
+		m.DeviceProofsTotal,
+		m.DeviceRegistryReadsTotal,
+		m.DeviceRegistryReadDuration,
 		m.AuthRequestsTotal,
 		m.AuthRequestDuration,
 		m.AuthRequestsInFlight,

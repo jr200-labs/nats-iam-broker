@@ -37,10 +37,15 @@ server:
 | `nats_iam_broker_auth_requests_in_flight` | Gauge | - | Requests currently being processed |
 | `nats_iam_broker_tokens_minted_total` | Counter | `account`, `idp` | NATS user JWTs minted, by account and IDP |
 | `nats_iam_broker_user_projection_errors_total` | Counter | `idp`, `kind` | User projection refusals, including freshness failures at final issuance; labels contain provider keys and bounded error kinds, never claim values |
+| `nats_iam_broker_device_proofs_total` | Counter | `idp`, `result` | Proof checks for device-enabled projections. Results are `proven`, `absent`, `malformed`, and `unproven`. |
+| `nats_iam_broker_device_registry_reads_total` | Counter | `idp`, `result` | Registry reads. Results are `new`, `pending`, `enrolled`, `revoked`, `malformed`, and `unavailable`. |
+| `nats_iam_broker_device_registry_read_duration_seconds` | Histogram | `idp` | Registry read latency. Buckets in seconds are 0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, and 1. |
 | `nats_iam_broker_idp_verify_total` | Counter | `idp`, `status` | IDP JWT verification attempts |
 | `nats_iam_broker_idp_verify_duration_seconds` | Histogram | `idp` | IDP JWT verification duration |
 | `nats_iam_broker_request_errors_total` | Counter | `stage` | Request processing errors (`decrypt`, `decode`) |
 | `nats_iam_broker_response_errors_total` | Counter | `stage` | Response processing errors (`sign`, `encrypt`) |
+
+Device metrics use the configured IdP key. Alert on `nats_iam_broker_device_registry_reads_total{result="unavailable"}` for registry outages. The registry is outside the readiness check.
 
 ## Helm Chart Integration
 

@@ -148,6 +148,11 @@ With user projection, expiry is also capped by `fresh_until`, calculated from th
 | Key | Type | Description |
 | --- | ---- | ----------- |
 | `rbac.user_projection` | `object` | Opt-in verified identity projection; requires `name` and positive `max_claims_age`, with optional `tags` and `max_tags`. |
+| `rbac.user_projection.device` | `object` | Enables Ed25519 device proof. Also available under `idp[].user_projection`. |
+| `rbac.user_projection.device.required` | `bool` | Refuses clients that omit device proof. Defaults to `false`. |
+| `rbac.user_projection.device.registry.bucket` | `string` | Key-value bucket to read on every proven admission. The registry is optional. |
+| `rbac.user_projection.device.registry.api_prefix` | `string` | JetStream API prefix, or the local service-import prefix. Defaults to `$JS.API`. |
+| `rbac.user_projection.device.registry.timeout` | `duration` | Read timeout, 1ms through 10s, default 1s. Keep it shorter than the auth callout timeout. |
 | `rbac.token_max_expiration` | `duration` | Default maximum expiry for minted NATS JWTs. Overridden by per-binding `token_max_expiration`. |
 | `rbac.role_binding_matching_strategy` | `string` | Strategy for selecting a role binding when multiple could match. `strict` or `best_match`. Defaults to `best_match`. See [Matching Strategies](role-binding.qmd#sec-matching-strategies). |
 | `rbac.auto_accounts_dir` | `string` | Optional. Directory to scan for `*-id-1.pub` / `*-sk-1.nk` file pairs to auto-discover user accounts. |

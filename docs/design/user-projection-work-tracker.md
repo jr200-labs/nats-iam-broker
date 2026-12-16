@@ -82,3 +82,15 @@ Latest publication and fresh CI results are recorded on PR #140 and in the task 
 Regression tests first reproduced alias overwrites and forged raw-user authorization. Unit tests cover repeated mapping round trips, protected serialization, and the separate binding/template paths. Embedded-server tests exercise signed claims through both legacy UserInfo and projected issuance, and reject a forged user object from the unprojected provider in a mixed-provider configuration while accepting the projected provider.
 
 Verification for attachment fixes: focused regressions failed before the change and pass afterward; `make test`, `make test-integration`, broker/metrics and integration race tests, `go vet ./...`, static build, shared Go lint (zero issues), formatter diff and `git diff --check` pass. Root `preview-checkpoint.json` remains absent.
+
+## Device proof and registry
+
+Task T-20261216-PQ11TZ15AEWK3K6C implements the [device proof draft](device-proof-spec.md) on the repository's current `master` baseline, with embedded NATS 2.15.4 and nats.go 1.56.0.
+
+- Device proof adds a verified device ID to the projection. An optional leader read of the JetStream registry supplies status or refuses admission. Unit tests exercise configuration, proof format and signature failures, registry responses, metrics, trace attributes, and credential freshness.
+- The operator-mode integration test imports the registry read subject across accounts. It verifies independent JetStream consumers for two enrolled devices, enrollment-only access for a new device, replay and revocation refusals, and audit fields. Temporary Go overlays confirmed 32 targeted refusal assertions fail when the corresponding checks or refusal classifications are broken.
+- In 1,000 sequential admissions against the embedded server with an in-memory bucket and cross-account import, the registry-read span had a median of **136.112 µs** and a 99th percentile of **628.685 µs**. The span measures the broker's registry read, including its response handling. The test is opt-in so routine integration runs skip the measurement.
+
+```sh
+MEASURE_DEVICE_REGISTRY=1 go test -tags=integration ./tests/integration -run '^TestDeviceProofAndRegistry$/^measure$' -count=1 -v
+```

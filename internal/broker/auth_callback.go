@@ -71,7 +71,7 @@ func handleAuthRequest(
 
 	// -- verify IDP --
 	verifyCtx, verifySpan := getTracer().Start(reqCtx, "auth.callout.verify_idp")
-	reqClaims, matchedVerifier, _, err := verifyAndEnrich(verifyCtx, m, idpRawJwt, tokenReq, idpVerifiers, configManager, request)
+	reqClaims, matchedVerifier, _, err := verifyAndEnrich(verifyCtx, m, nc, idpRawJwt, tokenReq, idpVerifiers, configManager, request)
 	if err != nil {
 		var projectionErr *ProjectionError
 		if errors.As(err, &projectionErr) {
@@ -143,6 +143,14 @@ func handleAuthRequest(
 	if srvCtx.Options.LogSensitive {
 		spanAttrs = append(spanAttrs, attribute.String("auth.user.email", reqClaims.Email))
 	}
+	if user := reqClaims.projected; user != nil && user.deviceID != "" {
+		if user.deviceStatus != "" {
+			spanAttrs = append(spanAttrs, attribute.String("auth.device.status", user.deviceStatus))
+		}
+		if srvCtx.Options.LogSensitive {
+			zap.L().Debug("device", zap.String("id", user.deviceID), zap.String("status", user.deviceStatus))
+		}
+	}
 	span.SetAttributes(spanAttrs...)
 
 	recordResult(metrics.StatusSuccess)
@@ -158,7 +166,12 @@ func extractJWT(ctx *Context, request *jwt.AuthorizationRequestClaims) (string, 
 	var idpRawJwt string
 
 	if ctx.Options.LogSensitive {
-		zap.L().Debug("NewAuthService request", zap.Any("request", request))
+		safeRequest := *request
+		safeRequest.ClientInformation.Nonce = ""
+		safeRequest.ConnectOptions.Token = ""
+		safeRequest.ConnectOptions.Password = ""
+		safeRequest.ConnectOptions.SignedNonce = ""
+		zap.L().Debug("NewAuthService request", zap.Any("request", &safeRequest))
 	}
 
 	if request.ConnectOptions.Token != "" {
@@ -181,6 +194,7 @@ func extractJWT(ctx *Context, request *jwt.AuthorizationRequestClaims) (string, 
 func verifyAndEnrich(
 	ctx context.Context,
 	m *metrics.Metrics,
+	nc *nats.Conn,
 	idpRawJwt string,
 	tokenReq TokenRequest,
 	idpVerifiers []IdpAndJwtVerifier,
@@ -203,7 +217,7 @@ func verifyAndEnrich(
 
 	reqClaims.protectRegisteredClaims(verifiedIDToken)
 	if rules := configManager.projection(matchedVerifier.config); rules != nil {
-		user, err := projectVerifiedUser(ctx, rules, reqClaims, matchedVerifier, verifiedIDToken, tokenReq, request)
+		user, err := projectVerifiedUser(ctx, nc, m, rules, reqClaims, matchedVerifier, verifiedIDToken, tokenReq, request)
 		if err != nil {
 			return nil, matchedVerifier, tokenReq, err
 		}
@@ -354,6 +368,13 @@ func publishAuditEvent(
 		"permissions":      &claims.Permissions,
 		"limits":           &claims.Limits,
 		"signing_account":  config.Service.Account.Name,
+	}
+
+	if user := reqClaims.projected; user != nil && user.deviceID != "" {
+		userEvent["device"] = user.deviceID
+		if user.deviceStatus != "" {
+			userEvent["device_status"] = user.deviceStatus
+		}
 	}
 
 	if signingKeyInfo != nil {

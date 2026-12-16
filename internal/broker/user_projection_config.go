@@ -3,12 +3,51 @@ package broker
 import (
 	"fmt"
 	"reflect"
+	"regexp"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/nats-io/jwt/v2"
 	"github.com/nats-io/nkeys"
+	"go.uber.org/zap"
 )
+
+const (
+	defaultDeviceAPIPrefix = "$JS.API"
+	defaultRegistryTimeout = time.Second
+	minRegistryTimeout     = time.Millisecond
+	maxRegistryTimeout     = 10 * time.Second
+	maxKVStreamNameBytes   = 255
+)
+
+var deviceBucketName = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
+func (r *DeviceRegistry) validate() error {
+	if len("KV_")+len(r.Bucket) > maxKVStreamNameBytes || !deviceBucketName.MatchString(r.Bucket) {
+		return fmt.Errorf("user_projection.device.registry.bucket must be a valid key-value bucket name")
+	}
+	if r.APIPrefix == "" {
+		r.APIPrefix = defaultDeviceAPIPrefix
+	}
+	if strings.ContainsAny(r.APIPrefix, "*>") || strings.ContainsFunc(r.APIPrefix, func(c rune) bool {
+		return unicode.IsSpace(c) || unicode.IsControl(c)
+	}) {
+		return fmt.Errorf("user_projection.device.registry.api_prefix must be a literal NATS subject")
+	}
+	for token := range strings.SplitSeq(r.APIPrefix, ".") {
+		if token == "" {
+			return fmt.Errorf("user_projection.device.registry.api_prefix must be a literal NATS subject")
+		}
+	}
+	if r.Timeout == nil {
+		r.Timeout = &Duration{Duration: defaultRegistryTimeout}
+	}
+	if r.Timeout.Duration < minRegistryTimeout || r.Timeout.Duration > maxRegistryTimeout {
+		return fmt.Errorf("user_projection.device.registry.timeout must be between %s and %s", minRegistryTimeout, maxRegistryTimeout)
+	}
+	return nil
+}
 
 func (c *Config) compileProjections() error {
 	multiple := len(c.Idp) > 1
@@ -50,6 +89,28 @@ func (cm *ConfigManager) projection(idp *Idp) *UserProjection {
 		}
 	}
 	return cm.baseConfig.Rbac.UserProjection
+}
+
+func (cm *ConfigManager) logDeviceProjections() {
+	logProjection := func(idp string, projection *UserProjection) {
+		if projection == nil || projection.Device == nil {
+			return
+		}
+		device := projection.Device
+		var bucket, prefix string
+		var timeout time.Duration
+		if registry := device.Registry; registry != nil {
+			bucket, prefix, timeout = registry.Bucket, registry.APIPrefix, registry.Timeout.Duration
+		}
+		zap.L().Info("device proof configured",
+			zap.String("idp", idp), zap.Bool("required", device.Required),
+			zap.String("bucket", bucket), zap.String("api_prefix", prefix), zap.Duration("timeout", timeout),
+		)
+	}
+	logProjection("default", cm.baseConfig.Rbac.UserProjection)
+	for _, idp := range cm.baseConfig.Idp {
+		logProjection(idp.Key, idp.UserProjection)
+	}
 }
 
 func (c *Config) validateScopedAccounts() error {

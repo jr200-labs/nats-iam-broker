@@ -27,10 +27,11 @@ const (
 	StatusDenied  = "denied"
 
 	// Stage values for request errors
-	StageDecrypt = "decrypt"
-	StageDecode  = "decode"
-	StageSign    = "sign"
-	StageEncrypt = "encrypt"
+	StageDecrypt  = "decrypt"
+	StageDecode   = "decode"
+	StageOverload = "overload"
+	StageSign     = "sign"
+	StageEncrypt  = "encrypt"
 )
 
 // Metrics holds all prometheus metrics for the broker.

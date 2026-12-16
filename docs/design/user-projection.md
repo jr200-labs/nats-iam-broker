@@ -90,7 +90,7 @@ Registry values are JSON objects with a `status` of `pending`, `enrolled`, or `r
 
 Use `device.required: true` to refuse clients that omit proof. With the default `false`, a client that omits both proof fields has no device facts. Optional tag rules that emit `[device.id]` should guard on `device.id != nil`. Malformed or invalid proof is always refused when the projection enables device proof. Without a registry, proof supplies `device.id` and leaves `device.status` absent. Device proof does not change the credential's expiry.
 
-The registry timeout defaults to 1s and accepts 1ms through 10s. Keep it shorter than the server's auth callout timeout. The broker publishes only to the configured prefix's `STREAM.MSG.GET.KV_<bucket>` subject for the lookup. For a cross-account bucket, export that one service subject and import it under the chosen prefix in the broker account. The default prefix is `$JS.API`.
+The registry timeout defaults to 1s and accepts 1ms through 10s. Keep it shorter than the server's auth callout timeout. The broker publishes only to the configured prefix's `STREAM.MSG.GET.KV_<bucket>` subject for the lookup. For a cross-account bucket, export that one service subject and import it under the chosen prefix in the broker account. The default prefix is `$JS.API`. Each broker accepts up to 32 concurrent auth requests and reserves capacity for other logins by limiting concurrent registry reads to eight. Requests above either limit receive an immediate refusal.
 
 With nats.go, wrap the sentinel's `SignatureCB` and use `TokenHandler` to supply the token request. nats.go v1.56.0 invokes the signature callback before reading the token for each CONNECT. Keep the token state local to each connection.
 

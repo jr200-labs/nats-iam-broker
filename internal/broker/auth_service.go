@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/jr200-labs/nats-iam-broker/internal/metrics"
 	"github.com/jr200-labs/nats-iam-broker/internal/tracing"
@@ -23,6 +24,7 @@ import (
 const (
 	tracerName                = "github.com/jr200-labs/nats-iam-broker"
 	maxConcurrentAuthRequests = 32
+	overloadWarningInterval   = time.Minute
 )
 
 // tracer returns a Tracer from the current global TracerProvider.
@@ -44,10 +46,11 @@ type AuthService struct {
 	createNewClaimsFn AuthHandler
 	metrics           *metrics.Metrics
 
-	mu       sync.Mutex
-	workers  sync.WaitGroup
-	inFlight int
-	stopping bool
+	mu                  sync.Mutex
+	workers             sync.WaitGroup
+	inFlight            int
+	stopping            bool
+	lastOverloadWarning time.Time
 }
 
 type AuthHandler func(ctx context.Context, req *jwt.AuthorizationRequestClaims) (*jwt.UserClaims, nkeys.KeyPair, *UserAccountInfo, error)
@@ -101,6 +104,7 @@ func determineSigningKeyType(claims *jwt.UserClaims, kp nkeys.KeyPair, accountIn
 }
 
 func (a *AuthService) handle(ctx context.Context, nc *nats.Conn, inRequest micro.Request) {
+	started := time.Now()
 	zap.L().Debug("handling request", zap.String("headers", SecureLogKey(inRequest.Headers())))
 
 	var token []byte
@@ -141,9 +145,22 @@ func (a *AuthService) handle(ctx context.Context, nc *nats.Conn, inRequest micro
 
 	a.mu.Lock()
 	if a.stopping || a.inFlight >= maxConcurrentAuthRequests {
+		atCapacity := !a.stopping
+		warn := atCapacity && started.Sub(a.lastOverloadWarning) >= overloadWarningInterval
+		if warn {
+			a.lastOverloadWarning = started
+		}
 		a.mu.Unlock()
+
 		if a.metrics != nil {
-			a.metrics.RequestErrors.WithLabelValues(metrics.StageOverload).Inc()
+			a.metrics.AuthRequestsTotal.WithLabelValues(metrics.StatusError).Inc()
+			a.metrics.AuthRequestDuration.WithLabelValues(metrics.StatusError).Observe(time.Since(started).Seconds())
+			if atCapacity {
+				a.metrics.RequestErrors.WithLabelValues(metrics.StageOverload).Inc()
+			}
+		}
+		if warn {
+			zap.L().Warn("auth request refused at concurrency limit", zap.Int("limit", maxConcurrentAuthRequests))
 		}
 		_ = inRequest.Error("503", "authorization service busy", nil)
 		return

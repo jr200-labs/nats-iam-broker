@@ -203,12 +203,16 @@ func StartWithContext(ctx context.Context, configFiles []string, cliOpts *Option
 		Metadata:    map[string]string{"go": runtime.Version()},
 		Endpoint: &micro.EndpointConfig{
 			Subject: "$SYS.REQ.USER.AUTH",
-			Handler: auth,
+			Handler: micro.HandlerFunc(func(request micro.Request) {
+				auth.handle(ctx, nc, request)
+			}),
 		},
 	})
 	if err != nil {
 		return err
 	}
+
+	defer auth.stop()
 
 	if health != nil {
 		health.SetServiceRegistered(true)

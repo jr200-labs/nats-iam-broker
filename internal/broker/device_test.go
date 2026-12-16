@@ -202,7 +202,7 @@ func TestDeviceRegistry(t *testing.T) {
 				require.NoError(t, nc.Flush())
 			}
 			m := metrics.NewWithRegisterer(prometheus.NewRegistry())
-			status, refusal := lookupDeviceStatus(t.Context(), nc, m, "kitchen", &registry, "alice", testDeviceID, false)
+			status, refusal := NewServerContext(nil).lookupDeviceStatus(t.Context(), nc, m, "kitchen", &registry, "alice", testDeviceID, false)
 			require.Equal(t, tc.result, status)
 			require.Equal(t, 1.0, deviceCounterValue(t, m.DeviceRegistryReadsTotal.WithLabelValues("kitchen", tc.result)))
 			var metric dto.Metric
@@ -220,6 +220,26 @@ func TestDeviceRegistry(t *testing.T) {
 			recordProjectionRefusal(m, "kitchen", refusal)
 			require.Equal(t, 1.0, deviceCounterValue(t, m.UserProjectionErrors.WithLabelValues("kitchen", tc.kind)))
 		})
+	}
+}
+
+func TestDeviceRegistryCapacityRefusesWithoutReading(t *testing.T) {
+	ctx := NewServerContext(nil)
+	for range maxConcurrentRegistryReads {
+		ctx.registryReads <- struct{}{}
+	}
+	reg := prometheus.NewRegistry()
+	m := metrics.NewWithRegisterer(reg)
+	status, refusal := ctx.lookupDeviceStatus(t.Context(), nil, m, "kitchen", &DeviceRegistry{APIPrefix: "$JS.API", Bucket: "DEVICES"}, "alice", testDeviceID, false)
+	require.Equal(t, "unavailable", status)
+	require.NotNil(t, refusal)
+	require.Equal(t, "RegistryUnavailable", refusal.Kind)
+	require.Equal(t, "busy", refusal.Reason)
+	require.Equal(t, 1.0, deviceCounterValue(t, m.DeviceRegistryReadsTotal.WithLabelValues("kitchen", "unavailable")))
+	families, err := reg.Gather()
+	require.NoError(t, err)
+	for _, family := range families {
+		require.NotEqual(t, "nats_iam_broker_device_registry_read_duration_seconds", family.GetName())
 	}
 }
 

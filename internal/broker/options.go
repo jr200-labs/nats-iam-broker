@@ -2,6 +2,10 @@ package broker
 
 const DefaultMetricsPort = 8080
 
+// Registry reads use fewer slots than auth requests so other providers can
+// still make progress during a prolonged registry outage.
+const maxConcurrentRegistryReads = 8
+
 // Options holds all configuration options for the server
 type Options struct {
 	// LogLevel sets the log level: disabled, panic, fatal, error, warn, info, debug, trace
@@ -25,7 +29,8 @@ type Options struct {
 
 // Context holds both server options and other server state
 type Context struct {
-	Options *Options
+	Options       *Options
+	registryReads chan struct{}
 }
 
 // NewServerContext creates a new server.Context with the given options
@@ -34,7 +39,8 @@ func NewServerContext(opts *Options) *Context {
 		opts = DefaultServerOptions()
 	}
 	return &Context{
-		Options: opts,
+		Options:       opts,
+		registryReads: make(chan struct{}, maxConcurrentRegistryReads),
 	}
 }
 

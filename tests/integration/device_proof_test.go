@@ -250,8 +250,14 @@ func TestDeviceProofAndRegistry(t *testing.T) {
 		require.NotContains(t, fmt.Sprint(logs.All()), *firstRaw)
 	})
 	t.Run("replayed proof", func(t *testing.T) {
-		require.NotEmpty(t, *firstRaw)
-		nc, _, err := connect(nats.Token(*firstRaw))
+		_, key, proof, raw := newDevice()
+		_, err := registry.PutString(t.Context(), key, `{"status":"enrolled"}`)
+		require.NoError(t, err)
+		original, _, err := connect(proof)
+		require.NoError(t, err)
+		original.Close()
+		require.NotEmpty(t, *raw)
+		nc, _, err := connect(nats.Token(*raw))
 		if nc != nil {
 			nc.Close()
 		}
@@ -338,4 +344,89 @@ func deviceToken(token string, public ed25519.PublicKey, private ed25519.Private
 		"device_sig": base64.RawURLEncoding.EncodeToString(ed25519.Sign(private, append([]byte("nats-iam-broker/device/v1\n"), nonce...))),
 	})
 	return string(data)
+}
+
+func TestSlowDeviceRegistryDoesNotBlockOtherProvider(t *testing.T) {
+	cluster := SetupTestCluster(t)
+	deviceIDP, otherIDP := SetupMockOIDC(t), SetupMockOIDC(t)
+	minter, err := nats.Connect(cluster.URL, nats.UserCredentials(cluster.MintAccount.Users["minter"].CredsFile))
+	require.NoError(t, err)
+	t.Cleanup(minter.Close)
+	const prefix = "test.registry"
+	registry, err := minter.SubscribeSync(prefix + ".STREAM.MSG.GET.KV_DEVICES")
+	require.NoError(t, err)
+	require.NoError(t, minter.Flush())
+
+	setupBroker(t, cluster, deviceIDP, func(files []string) {
+		idps := fmt.Sprintf(`idp:
+  - key: devices
+    issuer_url: %q
+    client_id: mockclientid
+    user_projection:
+      name: 'idp.key + ":" + id_token.sub'
+      max_claims_age: 1h
+      device:
+        required: true
+        registry:
+          bucket: DEVICES
+          api_prefix: %q
+          timeout: 2s
+  - key: other
+    issuer_url: %q
+    client_id: mockclientid
+`, deviceIDP.IssuerURL, prefix, otherIDP.IssuerURL)
+		require.NoError(t, os.WriteFile(files[1], []byte(idps), 0o600))
+	})
+	sentinel := nats.UserCredentials(cluster.MintAccount.Users["nobody"].CredsFile)
+	deviceTokenJWT := deviceIDP.MintIDToken(map[string]interface{}{"sub": "alice", "aud": "mockclientid"})
+	otherTokenJWT := otherIDP.MintIDToken(map[string]interface{}{"sub": "bob", "aud": "mockclientid"})
+	public, private, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	proof := func(o *nats.Options) error {
+		var raw string
+		signSentinel := o.SignatureCB
+		o.SignatureCB = func(nonce []byte) ([]byte, error) {
+			raw = deviceToken(deviceTokenJWT, public, private, nonce)
+			return signSentinel(nonce)
+		}
+		return nats.TokenHandler(func() string { return raw })(o)
+	}
+
+	deviceDone := make(chan struct{})
+	var deviceErr error
+	go func() {
+		defer close(deviceDone)
+		var nc *nats.Conn
+		nc, deviceErr = nats.Connect(cluster.URL, sentinel, proof, nats.NoReconnect(), nats.Timeout(3*time.Second))
+		if nc != nil {
+			nc.Close()
+		}
+	}()
+	t.Cleanup(func() {
+		select {
+		case <-deviceDone:
+		case <-time.After(4 * time.Second):
+			t.Error("device login did not finish")
+		}
+	})
+
+	// Wait for the real registry request and leave it unanswered while another
+	// provider connects. A serial handler admits it only after registry timeout.
+	pending, err := registry.NextMsg(time.Second)
+	require.NoError(t, err)
+	other, err := nats.Connect(cluster.URL, sentinel, nats.Token(otherTokenJWT), nats.NoReconnect(), nats.Timeout(time.Second))
+	require.NoError(t, err, "login without a registry must finish while the registry read is pending")
+	other.Close()
+	select {
+	case <-deviceDone:
+		t.Fatal("device login finished before the unrelated login")
+	default:
+	}
+	require.NoError(t, pending.Respond([]byte(`{"error":{"err_code":10059}}`)))
+	select {
+	case <-deviceDone:
+		require.ErrorContains(t, deviceErr, "Authorization Violation")
+	case <-time.After(time.Second):
+		t.Fatal("device login did not finish after the registry error")
+	}
 }

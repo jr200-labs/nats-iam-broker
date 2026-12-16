@@ -47,7 +47,8 @@ func projectVerifiedUser(ctx context.Context, nc *nats.Conn, m *metrics.Metrics,
 	if err != nil {
 		return nil, err
 	}
-	logSensitive := verifier.verifier.ctx.Options.LogSensitive
+	brokerCtx := verifier.verifier.ctx
+	logSensitive := brokerCtx.Options.LogSensitive
 	id, refusal := verifyDeviceProof(ctx, m, idp.Key, rules.Device.Required, tokens, request.ClientInformation.Nonce, logSensitive)
 	if refusal != nil {
 		return nil, refusal
@@ -56,7 +57,7 @@ func projectVerifiedUser(ctx context.Context, nc *nats.Conn, m *metrics.Metrics,
 	if id != "" {
 		identity.Device = map[string]interface{}{"id": id}
 		if rules.Device.Registry != nil {
-			status, refusal = lookupDeviceStatus(ctx, nc, m, idp.Key, rules.Device.Registry, name, id, logSensitive)
+			status, refusal = brokerCtx.lookupDeviceStatus(ctx, nc, m, idp.Key, rules.Device.Registry, name, id, logSensitive)
 			if refusal != nil {
 				return nil, refusal
 			}
@@ -112,10 +113,22 @@ func verifyDeviceProof(ctx context.Context, m *metrics.Metrics, idp string, requ
 	return id, refusal
 }
 
-func lookupDeviceStatus(ctx context.Context, nc *nats.Conn, m *metrics.Metrics, idp string, registry *DeviceRegistry, name, id string, logSensitive bool) (string, *ProjectionError) {
+func (brokerCtx *Context) lookupDeviceStatus(ctx context.Context, nc *nats.Conn, m *metrics.Metrics, idp string, registry *DeviceRegistry, name, id string, logSensitive bool) (string, *ProjectionError) {
 	ctx, span := getTracer().Start(ctx, "auth.callout.device_registry")
 	defer span.End()
-	status, refusal, elapsed := readDeviceStatus(ctx, nc, registry, name, id)
+	var status string
+	var refusal *ProjectionError
+	select {
+	case brokerCtx.registryReads <- struct{}{}:
+		defer func() { <-brokerCtx.registryReads }()
+		var elapsed time.Duration
+		status, refusal, elapsed = readDeviceStatus(ctx, nc, registry, name, id)
+		if m != nil {
+			m.DeviceRegistryReadDuration.WithLabelValues(idp).Observe(elapsed.Seconds())
+		}
+	default:
+		status, refusal = "unavailable", deviceRefusal("RegistryUnavailable", "busy")
+	}
 	span.SetAttributes(
 		attribute.String("auth.device.status", status),
 		attribute.String("messaging.system", "nats"),
@@ -129,7 +142,6 @@ func lookupDeviceStatus(ctx context.Context, nc *nats.Conn, m *metrics.Metrics, 
 	}
 	if m != nil {
 		m.DeviceRegistryReadsTotal.WithLabelValues(idp, status).Inc()
-		m.DeviceRegistryReadDuration.WithLabelValues(idp).Observe(elapsed.Seconds())
 	}
 	return status, refusal
 }

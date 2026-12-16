@@ -129,7 +129,7 @@ rbac:
 func fakeIdpVerifier() *IdpAndJwtVerifier {
 	return &IdpAndJwtVerifier{
 		verifier: &IdpJwtVerifier{
-			ctx:              &Context{Options: &Options{}},
+			ctx:              NewServerContext(&Options{}),
 			MaxTokenLifetime: DefaultMaxTokenLifetime,
 			ClockSkew:        DefaultClockSkew,
 		},

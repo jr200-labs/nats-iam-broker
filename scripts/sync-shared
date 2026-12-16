@@ -148,6 +148,31 @@ fetch_workflow() {
             yq -i '.permissions.packages = "read" | .jobs.ci.uses = "jr200-labs/github-action-templates/.github/workflows/ci_docker_ghcr.yaml@master"' "$staged" || return 1
         fi
     fi
+    if [[ "$workflow" = ci-rust ]]; then
+        local bazel targets
+        if yq -e 'has("rust-bazel")' "$CONFIG" >/dev/null 2>&1; then
+            if ! yq -e '.["rust-bazel"] | tag == "!!bool"' "$CONFIG" >/dev/null; then
+                warn "rust-bazel must be true or false"
+                rm -f "$staged"
+                return 1
+            fi
+            bazel=$(yq -r '.["rust-bazel"]' "$CONFIG") || return 1
+        else
+            bazel=true
+        fi
+        if [[ "$bazel" == false ]]; then
+            yq -i '.jobs.ci.with.bazel = false' "$staged" || return 1
+        fi
+        if yq -e 'has("rust-bazel-targets")' "$CONFIG" >/dev/null 2>&1; then
+            targets=$(yq -o=json -I=0 '.["rust-bazel-targets"]' "$CONFIG") || return 1
+            if ! printf '%s\n' "$targets" | yq -p=json -e 'tag == "!!seq" and length > 0 and (map(select(tag != "!!str" or (test("^//[A-Za-z0-9_./:+,@=-]+$") | not))) | length == 0)' >/dev/null 2>&1; then
+                warn "rust-bazel-targets must be a nonempty list of in-repository Bazel target patterns"
+                rm -f "$staged"
+                return 1
+            fi
+            BAZEL_TARGETS="$targets" yq -i '.jobs.ci.with.["bazel-targets"] = strenv(BAZEL_TARGETS)' "$staged" || return 1
+        fi
+    fi
     if [ "$workflow" = renovate ]; then
         cron=$(renovate_cron) || { rm -f "$staged"; return 1; }
         if ! RENOVATE_CRON="$cron" yq -i '.on.schedule = [{"cron": strenv(RENOVATE_CRON)}]' "$staged"; then

@@ -1,5 +1,3 @@
-//go:build integration
-
 package integration
 
 import (
@@ -185,7 +183,7 @@ func TestAuthCallout_PermissionDenied(t *testing.T) {
 	// Publish to a subject NOT in the allowed permissions
 	err = nc.Publish("forbidden.subject", []byte("should fail"))
 	require.NoError(t, err) // Publish itself succeeds; the server rejects asynchronously
-	nc.Flush()
+	require.NoError(t, nc.Flush())
 
 	select {
 	case permErr := <-errCh:

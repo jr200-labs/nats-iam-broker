@@ -1,5 +1,3 @@
-//go:build integration
-
 package integration
 
 import (
@@ -23,7 +21,6 @@ type MockOIDC struct {
 	IssuerURL       string
 	SigningKey      *rsa.PrivateKey
 	KeyID           string
-	signerOpts      jose.SignerOptions
 }
 
 // SetupMockOIDC creates a mock OIDC provider with discovery, JWKS, and token endpoints.
@@ -73,7 +70,7 @@ func (m *MockOIDC) handleDiscovery(w http.ResponseWriter, _ *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(discovery)
+	_ = json.NewEncoder(w).Encode(discovery)
 }
 
 func (m *MockOIDC) handleJWKS(w http.ResponseWriter, _ *http.Request) {
@@ -89,7 +86,7 @@ func (m *MockOIDC) handleJWKS(w http.ResponseWriter, _ *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(jwks)
+	_ = json.NewEncoder(w).Encode(jwks)
 }
 
 func (m *MockOIDC) handleToken(w http.ResponseWriter, _ *http.Request) {
@@ -108,7 +105,7 @@ func (m *MockOIDC) handleToken(w http.ResponseWriter, _ *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	_ = json.NewEncoder(w).Encode(resp)
 }
 
 // MintIDToken creates a signed JWT with the given claims.

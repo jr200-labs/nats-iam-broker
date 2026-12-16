@@ -25,6 +25,8 @@ Please be respectful and constructive in all interactions. We are committed to p
    make test          # unit tests
    make test-integration  # integration tests (embedded NATS + mock OIDC)
    ```
+
+   The shared Go CI runs both suites with `go test ./...`.
 6. **Open a Pull Request** against `master` with a clear description of your changes.
 
 ### Development Setup

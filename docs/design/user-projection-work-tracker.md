@@ -92,5 +92,5 @@ Task T-20261216-PQ11TZ15AEWK3K6C implements the [device proof draft](device-proo
 - In 1,000 sequential admissions against the embedded server with an in-memory bucket and cross-account import, the registry-read span had a median of **136.112 µs** and a 99th percentile of **628.685 µs**. The span measures the broker's registry read, including its response handling. The test is opt-in so routine integration runs skip the measurement.
 
 ```sh
-MEASURE_DEVICE_REGISTRY=1 go test -tags=integration ./tests/integration -run '^TestDeviceProofAndRegistry$/^measure$' -count=1 -v
+MEASURE_DEVICE_REGISTRY=1 go test ./tests/integration -run '^TestDeviceProofAndRegistry$/^measure$' -count=1 -v
 ```

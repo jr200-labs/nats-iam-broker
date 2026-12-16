@@ -15,10 +15,10 @@ fmt:
 	go fmt ./...
 
 test:
-	go test -timeout=10m ./...
+	go test -timeout=10m ./cmd/... ./internal/...
 
 test-integration:
-	go test -tags=integration -timeout=5m -count=1 ./tests/integration/...
+	go test -timeout=5m -count=1 ./tests/integration/...
 
 test-race:
 	go test -race -cover -coverprofile=coverage.out -timeout=10m ./...
@@ -56,8 +56,8 @@ clean:
 	go clean -testcache
 
 docs:
-	cd docs/site && uv run quarto render
-	cd docs/site && uv run quarto preview
+	cd docs && uv run quarto render
+	cd docs && uv run quarto preview
 
 # NOTE: releases are fully automated via release-please — see .github/workflows/release-please.yaml.
 # Do not add bump/release targets here; they will drift from the CI flow.

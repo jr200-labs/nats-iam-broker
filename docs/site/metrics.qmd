@@ -42,8 +42,10 @@ server:
 | `nats_iam_broker_device_registry_read_duration_seconds` | Histogram | `idp` | Registry read latency. Buckets in seconds are 0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, and 1. |
 | `nats_iam_broker_idp_verify_total` | Counter | `idp`, `status` | IDP JWT verification attempts |
 | `nats_iam_broker_idp_verify_duration_seconds` | Histogram | `idp` | IDP JWT verification duration |
-| `nats_iam_broker_request_errors_total` | Counter | `stage` | Request processing errors (`decrypt`, `decode`) |
+| `nats_iam_broker_request_errors_total` | Counter | `stage` | Request processing errors (`decrypt`, `decode`, `overload`) |
 | `nats_iam_broker_response_errors_total` | Counter | `stage` | Response processing errors (`sign`, `encrypt`) |
+
+The broker refuses new requests when all 32 auth slots are occupied. These refusals count as `status="error"` in the auth request counter and latency histogram, and as `stage="overload"` in the request error counter. The broker emits a warning at most once per minute even when Prometheus metrics are disabled.
 
 Device metrics use the configured IdP key. Alert on `nats_iam_broker_device_registry_reads_total{result="unavailable"}` for registry outages. The registry is outside the readiness check. When the registry read limit is reached, the broker counts the refused lookup as `unavailable` and logs reason `busy`. The read-duration histogram observes requests sent to JetStream. Use the Prometheus auth request duration for end-to-end processing time. The NATS micro endpoint reports dispatch timing.
 

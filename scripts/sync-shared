@@ -143,11 +143,8 @@ fetch_workflow() {
             return 1
         fi
         if [[ "$rust_bazel_image_ci" == true ]]; then
-            yq -i '.on.push.branches = ["master", "main"] | .jobs.ci.with."rust-format" = true' "$staged" || return 1
-        fi
-        if yq -e '.workflows[] | select(. == "docker-ci-seed")' "$CONFIG" >/dev/null; then
             JOB_CONDITION="github.event_name != 'push' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)" \
-                yq -i '.on.push.branches = ["**"] | .jobs.ci.if = strenv(JOB_CONDITION) | .jobs.ci.with."seed-before-verify" = true' "$staged" || return 1
+                yq -i '.on.push.branches = ["**"] | .jobs.ci.if = strenv(JOB_CONDITION) | .jobs.ci.with."rust-format" = true' "$staged" || return 1
             if [[ "$ignored" != '[]' ]]; then
                 IGNORED="$ignored" yq -i '.on.push.paths-ignore = (strenv(IGNORED) | from_json)' "$staged" || return 1
             fi
@@ -205,6 +202,9 @@ fetch_workflow() {
         fi
     fi
     mkdir -p "$(dirname "$out")"
+    if [[ "$rust_bazel_image_ci" == true && ( "$workflow" == ci-docker || "$workflow" == build-docker-image ) && "$REF" =~ ^shared-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        GAT_PIN="$REF" yq -i '(.. | select(tag == "!!map" and has("uses")) | .uses | select(test("^jr200-labs/github-action-templates/"))) |= sub("@master$", "@" + strenv(GAT_PIN))' "$staged" || return 1
+    fi
     mv "$staged" "$out"
 }
 
@@ -422,7 +422,7 @@ fi
 # and Clippy. Keep standalone Rust CI for consumers without this coverage.
 rust_bazel_image_ci=false
 if has_resolved_workflow ci-rust && [[ -f .github/images.yaml ]] &&
-        yq -e '.images[] | select(has("ci-bazel-test-targets") and .["ci-bazel-clippy"] == true)' .github/images.yaml >/dev/null; then
+        yq -e 'has("rust")' .github/images.yaml >/dev/null; then
     has_resolved_workflow ci-docker || die "Bazel image CI requires the docker-ci group"
     if yq -e '.["rust-bazel"] == false' "$CONFIG" >/dev/null; then
         die "Bazel image CI requires rust-bazel to be enabled"

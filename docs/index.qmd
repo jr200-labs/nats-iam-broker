@@ -30,3 +30,5 @@ where:
 ## Quick Start
 
 Head to the [Getting Started](getting-started.qmd) guide or read [How It Works](examples.qmd) for a walkthrough of the auth callout flow.
+
+To build permissions from verified claims or enroll devices, see [User Projection & Devices](user-projection.qmd).

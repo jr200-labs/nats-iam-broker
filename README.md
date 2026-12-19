@@ -10,6 +10,7 @@ A configurable NATS auth callout micro-service that exchanges Identity Provider 
 
 - YAML-driven RBAC with Go template support
 - Multiple IdP support with OIDC discovery
+- Verified identity projection, scoped issuance, and opt-in device proof with a JetStream registry
 - Hot-reload configuration without restarts
 - Prometheus metrics, health, and readiness endpoints
 - Helm chart for Kubernetes deployments
@@ -28,6 +29,12 @@ nats-iam-broker serve --watch --metrics env.yaml idp.yaml rbac.yaml
 
 Full documentation is available at: https://jr200-labs.github.io/nats-iam-broker/
 
+### User projection and scoped issuance
+
+Opt-in verified identity projection, bounded claim freshness, and scoped signing-key issuance are documented in [the user projection guide](docs/design/user-projection.md). For client setup, enrollment policy, and revocation, see [Device proof and registry](docs/design/user-projection.md#device-proof-and-registry). See the [implementation work tracker](docs/design/user-projection-work-tracker.md) for initial limitations and follow-up acceptance.
+
+When enabled, UserInfo is now required and must match the signed ID-token subject; outages and missing access tokens refuse new connections. Scoped issuance also requires a signed account JWT and pinned operator signer. See the guide's compatibility section before adopting these security adjustments.
+
 ## Contributing
 
 Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
@@ -41,9 +48,3 @@ This project is licensed under the [MIT License](LICENSE).
 1. [Synadia Auth Callout (YouTube)](https://www.youtube.com/watch?v=VvGxrT-jv64)
 2. [Synadia Decentralised Auth Callout (YouTube)](https://www.youtube.com/watch?v=5pQVjN0ym5w)
 3. [NATS by Example: Decentralized Auth Callout](https://natsbyexample.com/examples/auth/callout-decentralized/cli)
-
-### User projection and scoped issuance
-
-Opt-in verified identity projection, bounded claim freshness, and scoped signing-key issuance are documented in [the user projection guide](docs/design/user-projection.md). See the [implementation work tracker](docs/design/user-projection-work-tracker.md) for initial limitations and follow-up acceptance.
-
-When enabled, UserInfo is now required and must match the signed ID-token subject; outages and missing access tokens refuse new connections. Scoped issuance also requires a signed account JWT and pinned operator signer. See the guide's compatibility section before adopting these security adjustments.

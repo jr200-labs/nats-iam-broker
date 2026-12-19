@@ -39,54 +39,17 @@ The generated `nats-secrets.yaml` can be uploaded to the nats-iam-broker target 
 
 ## Configuration
 
-The following table lists the configurable parameters of the `nats-iam-broker` chart and their default values.
+See [values.yaml](values.yaml) for chart defaults and the [Helm guide](https://jr200-labs.github.io/nats-iam-broker/helm.html) for configuration and deployment settings.
 
-| Parameter                                                 | Description                                                                               | Default                           |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------- |
-| `devDebug`                                                | Enable or disable debug mode for development                                              | `false`                           |
-| `replicaCount`                                            | Number of replicas for the deployment                                                     | `1`                               |
-| `image.repository`                                        | The Docker image repository                                                               | `ghcr.io/jr200-labs/nats-iam-broker` |
-| `image.pullPolicy`                                        | The image pull policy (Always, IfNotPresent, Never)                                       | `Always`                          |
-| `image.tag`                                               | Overrides the image tag whose default is the chart appVersion                             | `""`                              |
-| `imagePullSecrets`                                        | Docker registry secrets                                                                   | `[]`                              |
-| `nameOverride`                                            | Override the default name of the chart                                                    | `""`                              |
-| `fullnameOverride`                                        | Override the full name of the chart                                                       | `""`                              |
-| `logging.json`                                            | Set to true to enable JSON logging                                                        | `false`                           |
-| `logging.level`                                           | Set logging level (error, warn, info, debug, trace)                                       | `trace`                           |
-| `env`                                                     | Environment variables for the nats-iam-broker container                                   | See values.yaml                   |
-| `rbac.accounts`                                           | Configuration of decentralized accounts that can sign newly minted NATS user JWTs         | Example: see `values.yaml`        |
-| `rbac.roles`                                              | Roles (groups of permissions + limits) that can be attached to minted NATS user JWTs      | Example: see `values.yaml`        |
-| `rbac.bindings`                                           | Configuration to associate RBAC roles to RBAC accounts                                    | Example: see `values.yaml`        |
-| `serviceAccount.create`                                   | Specifies whether a service account should be created                                     | `true`                            |
-| `serviceAccount.automount`                                | Automatically mount a ServiceAccount's API credentials                                    | `true`                            |
-| `serviceAccount.annotations`                              | Annotations to add to the service account                                                 | `{}`                              |
-| `serviceAccount.name`                                     | The name of the service account to use.                                                   | `""`                              |
-| `podAnnotations`                                          | Additional annotations to add to the pods                                                 | `{}`                              |
-| `podLabels`                                               | Additional labels to add to the pods                                                      | `{}`                              |
-| `podSecurityContext`                                      | Define security context for the pod                                                       | `{}`                              |
-| `securityContext`                                         | Define security context for the container                                                 | `{}`                              |
-| `resources`                                               | Resource requests and limits for the container                                            | `{}`                              |
-| `volumes`                                                 | Additional volumes on the output Deployment definition                                    | `[]`                              |
-| `volumeMounts`                                            | Additional volumeMounts on the output Deployment definition                               | `[]`                              |
-| `nodeSelector`                                            | Node selector for pod scheduling                                                          | `{}`                              |
-| `tolerations`                                             | Tolerations for pod scheduling                                                            | `[]`                              |
-| `affinity`                                                | Affinity rules for pod scheduling                                                         | `{}`                              |
-| `watch.enabled`                                           | Enable hot-reload of config files via file watching                                       | `false`                           |
-| `metrics.enabled`                                         | Enable Prometheus metrics endpoint                                                        | `false`                           |
-| `metrics.port`                                            | Port for the metrics HTTP server                                                          | `8080`                            |
-| `metrics.serviceMonitor.enabled`                          | Create a Prometheus ServiceMonitor resource                                               | `false`                           |
-| `metrics.serviceMonitor.interval`                         | Prometheus scrape interval                                                                | `30s`                             |
-| `metrics.serviceMonitor.labels`                           | Additional labels for the ServiceMonitor                                                  | `{}`                              |
-
-For a complete list of configuration options, see the `values.yaml` file.
+Set broker configuration under `config.nats`, `config.service`, `config.idp`, and `config.rbac`. Set logging, metrics, and hot reload under `server`. For user projection and device proof, use `config.rbac.user_projection` or add `user_projection` to an entry in `config.idp`. [User projection and device proof](https://jr200-labs.github.io/nats-iam-broker/user-projection.html)
 
 ## Health and Readiness Probes
 
-When `metrics.enabled` is `true`, the broker exposes health endpoints on the metrics port. The Helm chart configures Kubernetes probes automatically:
+When `server.metrics` is `true`, the broker exposes health endpoints on the metrics port. The Helm chart configures Kubernetes probes automatically:
 
 | Probe     | Path       | Description                                                                                         |
 | --------- | ---------- | --------------------------------------------------------------------------------------------------- |
-| Liveness  | `/healthz` | Returns `200` if the process is alive and the NATS connection is active. Kubernetes restarts the pod on failure. |
+| Liveness  | `/healthz` | Returns `200` during startup or while connected to NATS, and `503` if the initialized NATS connection is down. Kubernetes restarts the pod on failure. |
 | Readiness | `/readyz`  | Returns `200` when NATS is connected, at least one IDP verifier is ready, and the micro service endpoint is registered. Kubernetes removes the pod from service endpoints on failure. |
 
 Both endpoints return JSON with a `status` field (`"ok"` or `"unavailable"`). The `/readyz` endpoint also includes a `checks` object with individual component status:
@@ -102,4 +65,4 @@ Both endpoints return JSON with a `status` field (`"ok"` or `"unavailable"`). Th
 }
 ```
 
-NATS disconnect/reconnect events automatically flip the readiness state, so a temporary NATS outage will remove the pod from service until the connection recovers.
+Broker readiness can recover when NATS reconnects. The device registry is outside the readiness check.

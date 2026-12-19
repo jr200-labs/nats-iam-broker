@@ -29,6 +29,8 @@ website:
             text: Role Binding & Matching
           - href: custom-claims.qmd
             text: Custom Claim Mapping
+      - href: user-projection.qmd
+        text: User Projection & Devices
       - href: metrics.qmd
         text: Metrics
       - href: helm.qmd
@@ -51,6 +53,8 @@ website:
             - claims.qmd
             - role-binding.qmd
             - custom-claims.qmd
+        - text: User Projection & Devices
+          href: user-projection.qmd
         - metrics.qmd
         - helm.qmd
         - references.qmd

@@ -86,7 +86,7 @@ These settings live under `server:` in the YAML config. They can also be set via
 | Key | Type | Description |
 | --- | ---- | ----------- |
 | `service.name` | `string` | Name of deployed micro-service instance (required) |
-| `service.version` | `string` | Version of deployed micro-service instance (required, semver) |
+| `service.version` | `string` | Optional semver fallback. The broker resolves its runtime version from `IAM_SERVICE_VERSION`, the build version, this field, then `dev`, in that order. |
 | `service.description` | `string` | Description of deployed micro-service instance (required) |
 | `service.creds_file` | `string` | User credentials file used to connect to NATS (required) |
 
@@ -123,8 +123,8 @@ These settings live under `server:` in the YAML config. They can also be set via
 | `idp[].validation.skip_audience_validation` | `bool` | If `true`, skip audience validation for this IDP |
 | `idp[].validation.token_bounds.min` | `duration` | Minimum time to expiry for idp token from _now_ |
 | `idp[].validation.token_bounds.max` | `duration` | Maximum duration of idp token from _now_ |
-| `idp[].token_bounds.min` | `duration` | Per-IDP override for minted JWT minimum lifetime |
-| `idp[].token_bounds.max` | `duration` | Per-IDP override for minted JWT maximum lifetime |
+
+Use `idp[].validation.token_bounds` to reject upstream tokens outside the configured remaining lifetime. The separate `idp[].token_bounds` field is accepted by the schema and has no effect on minted JWT expiry.
 
 ## Token Expiry {#sec-token-expiry}
 
@@ -144,6 +144,8 @@ The IDP ceiling ensures that the broker never issues a NATS token that outlives 
 With user projection, expiry is also capped by `fresh_until`, calculated from the oldest namespace read plus the required `max_claims_age`. Reading `id_token.sub` includes the signed token's `iat`, even when grants come from current UserInfo.
 
 ## RBAC Configuration
+
+See [User Projection & Devices](user-projection.qmd) for verified claim mapping and scoped issuance, and [Device proof and registry](user-projection.qmd#device-proof-and-registry) for client and registry setup.
 
 | Key | Type | Description |
 | --- | ---- | ----------- |
@@ -175,9 +177,12 @@ With user projection, expiry is also capped by `fresh_until`, calculated from th
 | `rbac.role_binding` | - | Defines how IdP claims/permissions map to user accounts and roles |
 | `rbac.role_binding[i].user_account` | `string` | User account (from `rbac.user_accounts`) to issue the NATS JWT from |
 | `rbac.role_binding[i].roles` | `[]string` | Set of roles (from `rbac.roles`) whose permissions and limits are assigned to the NATS JWT |
+| `rbac.role_binding[i].limits` | `object` | Optional resource ceilings for the selected binding. Supports `subs` (subscriptions), `data` (total bytes), and `payload` (bytes per message). |
 | `rbac.role_binding[i].token_max_expiration` | `duration` | Override token max expiry for this binding. Overrides `rbac.token_max_expiration`. |
 | `rbac.role_binding[i].match` | `[]Match` | List of criteria that must be met in the IdP JWT for this binding to be considered |
 | `rbac.role_binding[i].match[j].claim` | `string` | Name of an IdP JWT claim to match on (e.g., "email", "groups"). Required if `permission` and `expr` are not set. |
 | `rbac.role_binding[i].match[j].value` | `string` | The value the corresponding IdP JWT claim must have. Required if `claim` is set. |
 | `rbac.role_binding[i].match[j].permission` | `string` | A permission string required in the IdP JWT's `permissions` claim. Required if `claim` and `expr` are not set. |
 | `rbac.role_binding[i].match[j].expr` | `string` | A boolean expression evaluated against all available claims using [expr-lang/expr](https://github.com/expr-lang/expr). See [Role Binding & Matching](role-binding.qmd). |
+
+For each resource, the broker applies the lowest finite ceiling across the selected binding and its roles. Unset values and `-1` add no ceiling. Explicit `0` is a ceiling, and values below `-1` are rejected. With scoped issuance, set resource limits on the signing key template. Scoped bindings and their roles must omit limits.

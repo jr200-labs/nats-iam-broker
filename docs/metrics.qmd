@@ -26,7 +26,8 @@ server:
 | Path | Description |
 | ---- | ----------- |
 | `/metrics` | Prometheus metrics scrape endpoint |
-| `/healthz` | Health check (returns `200 OK`) |
+| `/healthz` | Liveness. Returns `200 OK` during startup or while connected to NATS, and `503 Service Unavailable` if the initialized NATS connection is down. |
+| `/readyz` | Readiness. Returns `200 OK` once NATS is connected, IdP verifiers are initialized, and the auth service is registered. Returns `503 Service Unavailable` otherwise. |
 
 ## Available Metrics
 

@@ -1,4 +1,4 @@
-# User projection and scoped issuance
+# User projection, device proof, and scoped issuance
 
 This opt-in feature projects verified identity into a NATS username and tags before request-specific rendering and role binding. Without `user_projection`, the existing username and audit tag remain. Security adjustments described below also apply to legacy configurations: required UserInfo, strict token expiry and rendered-subject validation.
 
@@ -57,6 +57,8 @@ The projector returns typed `Missing`, `WrongType`, `NotAToken`, `TooMany`, `Sta
 
 ## Device proof and registry
 
+Device proof is available starting with broker v1.9.0. It verifies that the connecting client holds a device key. To require enrollment, grant application permissions only when a projection emits an enrolled-device tag.
+
 Add `device` to the global or per-IdP projection to verify device proof. For example, this projection reserves the `device` tag for enrolled devices and emits an `unenrolled` tag for proven devices awaiting enrollment.
 
 ```yaml
@@ -79,7 +81,7 @@ rbac:
         max_values: 1
 ```
 
-The client sends `device_key` and `device_sig` alongside `id_token` in the token request before `CONNECT`. Both values use unpadded base64url. The key is the 32-byte raw Ed25519 public key. The 64-byte signature covers the UTF-8 bytes of `nats-iam-broker/device/v1`, an LF byte, and the nonce exactly as sent in `INFO`. The sentinel must also sign the server nonce with its NATS JWT credentials or nkey so the server includes it in the authorization request.
+The client sends `device_key` and `device_sig` alongside `id_token` in the JSON token request before `CONNECT`. Include `access_token` if the provider or projection requires UserInfo. Encode the device key and signature as unpadded base64url. The key is the 32-byte raw Ed25519 public key. The 64-byte signature covers the UTF-8 bytes of `nats-iam-broker/device/v1`, an LF byte, and the nonce exactly as sent in `INFO`. The sentinel must also sign the server nonce with its NATS JWT credentials or nkey so the server includes it in the authorization request.
 
 1. The broker evaluates the projected identity name after verifying the ID token and fetching any required UserInfo.
 2. It validates the proof against the server-vouched nonce. The device id is the first 16 bytes of SHA-256 of the raw public key, encoded as 32 lowercase hex characters.
@@ -122,9 +124,9 @@ Role expressions see `user`, for example `'"waiter" in user.tags.role'`. Go temp
 
 Add `scoped: true` under a `rbac.user_accounts` entry to emit zero `UserPermissionLimits`. Also provide `account_jwt` (the signed account JWT, optionally loaded with the existing `readFile` config function) and `operator_public_key` (the independently pinned operator signer). The broker verifies the artifact's signature, validity, account identity and operator signer, and requires an actual user scope for the configured signing key. An unscoped signer, absent artifact or mismatched pin refuses configuration. Do not derive the trusted pin from the untrusted JWT. Deploy this same account artifact to the NATS resolver; the broker cannot attest a remote resolver's current state. Expiry remains outside the permission-limit object.
 
-Scoped configurations require `service.account.xkey_seed` to be a curve key, a projection for every configured IdP, and no `skip_audience_validation`. All bindings to scoped accounts are checked; referenced roles must exist and must not set permissions or limits. Reachability is conservative: arbitrary match expressions are not used to excuse an IdP from these requirements.
+Scoped configurations require `service.account.xkey_seed` to be a curve key, a projection for every configured IdP, and no `skip_audience_validation`. All bindings to scoped accounts must omit resource limits. Referenced roles must exist and omit permissions and limits. Reachability is conservative: arbitrary match expressions are not used to excuse an IdP from these requirements.
 
-The embedded-server integration tests exercise real scoped issuance, projected matching, forged author/table/role refusals, signed subject protection from mapping, current UserInfo on reconnect and the consumer isolation policy below. See the [work tracker](user-projection-work-tracker.md) for the verification record and deployment assumptions.
+The embedded-server integration tests exercise real scoped issuance, projected matching, forged author/table/role refusals, signed subject protection from mapping, current UserInfo on reconnect and the consumer isolation policy below. See the [work tracker](https://github.com/jr200-labs/nats-iam-broker/blob/master/docs/design/user-projection-work-tracker.md) for the verification record and deployment assumptions.
 
 ## Consumer ownership and inbox isolation
 

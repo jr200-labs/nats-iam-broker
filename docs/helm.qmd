@@ -60,7 +60,7 @@ The chart renders the complete application config as a single ConfigMap mounted 
 | `config.nats.jwt_expiry_bounds.min` | Minimum lifetime for minted NATS JWTs | `1m` |
 | `config.nats.jwt_expiry_bounds.max` | Maximum lifetime for minted NATS JWTs | `24h` |
 | `config.service.name` | Service name (required) | `""` |
-| `config.service.version` | Service version, semver (required) | `0.1.0` |
+| `config.service.version` | Optional semver fallback for the service version. The chart sets `IAM_SERVICE_VERSION` from the selected image tag. | `""` |
 | `config.service.description` | Service description (required) | `""` |
 | `config.service.creds_file` | Path to NATS user credentials file | `/secrets/user.creds` |
 | `config.service.account.name` | Account name (metadata) | `""` |
@@ -73,6 +73,8 @@ The chart renders the complete application config as a single ConfigMap mounted 
 | `config.rbac.user_accounts` | List of user accounts | `[]` |
 | `config.rbac.roles` | List of roles | `[]` |
 | `config.rbac.role_binding` | List of role bindings | `[]` |
+
+For [user projection and device proof](user-projection.qmd), put the global projection under `config.rbac.user_projection` or set `user_projection` on an entry in `config.idp`. The chart passes both sections through to the broker.
 
 ### Deployment Settings
 

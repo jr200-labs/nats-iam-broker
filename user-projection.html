@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>User Projection &amp; Devices – nats-iam-broker</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-aec94e3b50ed2f270059b3b498a572b6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">nats-iam-broker</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="./index.html" aria-current="page"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./getting-started.html"> 
+<span class="menu-text">Getting Started</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./examples.html"> 
+<span class="menu-text">How It Works</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-configuration" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Configuration</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-configuration">    
+        <li>
+    <a class="dropdown-item" href="./configuration.html">
+ <span class="dropdown-text">Reference</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./claims.html">
+ <span class="dropdown-text">JWT Claims</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./role-binding.html">
+ <span class="dropdown-text">Role Binding &amp; Matching</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./custom-claims.html">
+ <span class="dropdown-text">Custom Claim Mapping</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="./user-projection.html"> 
+<span class="menu-text">User Projection &amp; Devices</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./metrics.html"> 
+<span class="menu-text">Metrics</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./helm.html"> 
+<span class="menu-text">Helm Chart</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jr200-labs/nats-iam-broker"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./user-projection.html">User Projection &amp; Devices</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">nats-iam-broker</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./getting-started.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Getting Started</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./examples.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">How It Works</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Configuration</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./configuration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Configuration Reference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./claims.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">JWT Claims</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./role-binding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Role Binding &amp; Matching</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./custom-claims.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Custom Claim Mapping</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./user-projection.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">User Projection &amp; Devices</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./metrics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Prometheus Metrics</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./helm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Helm Chart</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#user-projection-device-proof-and-scoped-issuance" id="toc-user-projection-device-proof-and-scoped-issuance" class="nav-link active" data-scroll-target="#user-projection-device-proof-and-scoped-issuance">User projection, device proof, and scoped issuance</a>
+  <ul class="collapse">
+  <li><a href="#configuration" id="toc-configuration" class="nav-link" data-scroll-target="#configuration">Configuration</a></li>
+  <li><a href="#trusted-inputs-and-expression-limits" id="toc-trusted-inputs-and-expression-limits" class="nav-link" data-scroll-target="#trusted-inputs-and-expression-limits">Trusted inputs and expression limits</a></li>
+  <li><a href="#freshness-and-userinfo" id="toc-freshness-and-userinfo" class="nav-link" data-scroll-target="#freshness-and-userinfo">Freshness and UserInfo</a></li>
+  <li><a href="#device-proof-and-registry" id="toc-device-proof-and-registry" class="nav-link" data-scroll-target="#device-proof-and-registry">Device proof and registry</a></li>
+  <li><a href="#bindings-templates-and-issuance" id="toc-bindings-templates-and-issuance" class="nav-link" data-scroll-target="#bindings-templates-and-issuance">Bindings, templates and issuance</a></li>
+  <li><a href="#consumer-ownership-and-inbox-isolation" id="toc-consumer-ownership-and-inbox-isolation" class="nav-link" data-scroll-target="#consumer-ownership-and-inbox-isolation">Consumer ownership and inbox isolation</a></li>
+  <li><a href="#legacy-migration-and-compatibility" id="toc-legacy-migration-and-compatibility" class="nav-link" data-scroll-target="#legacy-migration-and-compatibility">Legacy migration and compatibility</a></li>
+  </ul></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/jr200-labs/nats-iam-broker/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li><li><a href="https://github.com/jr200-labs/nats-iam-broker/blob/main/user-projection.qmd" class="toc-action"><i class="bi empty"></i>View source</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block"></header>
+
+
+
+
+<section id="user-projection-device-proof-and-scoped-issuance" class="level1">
+<h1>User projection, device proof, and scoped issuance</h1>
+<p>This opt-in feature projects verified identity into a NATS username and tags before request-specific rendering and role binding. Without <code>user_projection</code>, the existing username and audit tag remain. Security adjustments described below also apply to legacy configurations: required UserInfo, strict token expiry and rendered-subject validation.</p>
+<section id="configuration" class="level2">
+<h2 class="anchored" data-anchor-id="configuration">Configuration</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">idp</span><span class="kw">:</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">key</span><span class="kw">:</span><span class="at"> kitchen</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> Kitchen identity</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">issuer_url</span><span class="kw">:</span><span class="at"> https://id.example.com</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">client_id</span><span class="kw">:</span><span class="at"> nats-client</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">rbac</span><span class="kw">:</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">token_max_expiration</span><span class="kw">:</span><span class="at"> 15m</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">user_projection</span><span class="kw">:</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> id_token.sub</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">max_claims_age</span><span class="kw">:</span><span class="at"> 15m</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">max_tags</span><span class="kw">:</span><span class="at"> </span><span class="dv">128</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">tags</span><span class="kw">:</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">key</span><span class="kw">:</span><span class="at"> read</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">values</span><span class="kw">:</span><span class="at"> </span><span class="st">'capture(userinfo.groups, "^read:([a-z0-9_]+)$")'</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">key</span><span class="kw">:</span><span class="at"> write</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">values</span><span class="kw">:</span><span class="at"> </span><span class="st">'capture(userinfo.groups, "^write:([a-z0-9_]+)$")'</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">key</span><span class="kw">:</span><span class="at"> role</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">values</span><span class="kw">:</span><span class="at"> </span><span class="st">'capture(userinfo.groups, "^role:([a-z0-9_]+)$")'</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">max_values</span><span class="kw">:</span><span class="at"> </span><span class="dv">16</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>An <code>idp[].user_projection</code> replaces the global projection for that provider. Every IdP needs a unique lowercase <code>key</code> without <code>:</code> when any projection is configured. Rules are literal configuration, excluded from Go-template rendering and compiled on load/reload. Invalid rules reject the load/reload.</p>
+<p>For one provider, <code>name</code> supports <code>id_token.sub</code> and <code>digest(id_token.sub)</code>. For multiple providers, use <code>idp.key + ":" + id_token.sub</code> or <code>digest(idp.key + ":" + id_token.sub)</code>. These identity-preserving forms replace the draft’s syntactic reference check. They forbid truncation, constants and expressions which mention an identity without preserving it. Provider key changes require an identity migration. The broker protects the signed <code>sub</code>, <code>iat</code> and <code>exp</code> from custom claim mapping. Mappings targeting these three names are ignored, retaining the source custom claim under its original name. UserInfo cannot replace these fields in the role-binding or template context, and server metadata is added directly without applying mappings a second time.</p>
+<p>Tag rules yield a string or a list of strings. Missing optional claims yield no values. <code>min_values</code> and <code>max_values</code> apply after deduplication. Duplicate tag keys are refused. Values are emitted sorted by key then value. Names preserve case; tag keys and values must already be lowercase.</p>
+<p>Tokens contain 1–256 bytes of printable ASCII excluding whitespace, <code>.</code>, <code>*</code>, <code>&gt;</code>, <code>{</code> and <code>}</code>. Keys additionally exclude <code>:</code>. Braces are excluded because NATS performs sequential template substitutions: inserted values must not contain template syntax. Invalid values refuse the complete projection rather than being sanitized. <code>capture</code> ignores nonmatching claims; consequently a nonmatching group is no grant, not an error.</p>
+</section>
+<section id="trusted-inputs-and-expression-limits" class="level2">
+<h2 class="anchored" data-anchor-id="trusted-inputs-and-expression-limits">Trusted inputs and expression limits</h2>
+<p>Expressions can access <code>id_token</code> (mapped claims with protected signed registered fields), <code>userinfo</code> (separate, unmapped response), <code>idp</code> (<code>key</code>, <code>description</code>, <code>issuer_url</code>, <code>client_id</code>), <code>connection</code> (<code>host</code>, <code>type</code>, <code>kind</code>, <code>tls_verified</code>), and <code>server</code> (<code>name</code>, <code>cluster</code>, <code>tags</code>). A projection with a <code>device</code> section also reads verified <code>device.id</code> and, when configured, <code>device.status</code>. <code>tls_verified</code> means the callout contains a nonempty verified client-certificate chain; it does not merely mean TLS was used. No CONNECT options, client name, client tags, IO functions or clock functions are exposed.</p>
+<p>The initial expression subset supports literal member access, arrays, conditionals, comparisons, membership, logical operators, coalescing, concatenation, and two pure helpers:</p>
+<ul>
+<li><code>capture(values, pattern)</code>: whole-string RE2 match, exactly one capture group, literal pattern only. Accepts a string, string list or missing claim.</li>
+<li><code>digest(value)</code>: lowercase hex SHA-256 of a string. Hashing does not make a mutable identifier safe.</li>
+</ul>
+<p>All syntactically referenced namespaces count, including untaken conditional branches. Dynamic member selection, slicing, ranges, comprehensions, method calls and other functions are rejected. This deliberately bounded subset has no user-defined iteration or recursion. Maximum expression length is 2,048 bytes, AST size 256 nodes, pattern length 256 bytes, serialized identity input 64 KiB, and VM allocation budget 4,096 units per rule. Encoded ID tokens are also capped at 64 KiB before verification. Aggregate work is limited to 8,388,608 units, estimated conservatively as serialized identity bytes multiplied by total AST nodes across all rules; requests exceeding it are refused before evaluation. Capture regexes are compiled once at load. <code>max_tags</code> defaults to 128 and is capped at 1,024, including a bound on rule count. These are structural limits, not a promised wall-clock deadline. Tighten or extend them only with adversarial measurements.</p>
+</section>
+<section id="freshness-and-userinfo" class="level2">
+<h2 class="anchored" data-anchor-id="freshness-and-userinfo">Freshness and UserInfo</h2>
+<p><code>max_claims_age</code> is required and positive in this implementation. Freshness is conservative: any read of <code>id_token</code>, including <code>id_token.sub</code> for the name, includes its original signed <code>iat</code>. The result expires by the oldest referenced namespace’s as-of time plus this age, the signed ID token’s expiry, and the existing configured credential limits. Config metadata has no age; connection/server/UserInfo facts use the supplied verification timestamp. Future ID-token <code>iat</code> and a freshness deadline at or before that timestamp are refused. Final issuance also refuses an expiry at or before the minting clock’s current whole second.</p>
+<p><strong>Correction to the draft example:</strong> with an ID token already 12 minutes old and a 15-minute age limit, fresh UserInfo still produces a credential lasting at most three more minutes. A token 15 minutes old is refused. Clients must refresh ID tokens accordingly. This version does not separate immutable identity age from mutable grant age.</p>
+<p>UserInfo is fetched on every connection if any rule references it, regardless of the legacy <code>user_info.enabled</code> setting. There is no cache, and no fallback to ID-token claims. An access token, a successful response and exact equality to the original signed subject are required. The existing 30-second OIDC request timeout also respects any earlier caller deadline. A present <code>at_hash</code> must always validate. The default also requires its presence, preserving the original strict binding policy. For a provider omitting this optional authorization-code-flow claim, explicitly set <code>idp[].user_info.require_at_hash: false</code>; the verified provider endpoint and exact subject match remain mandatory. Only opt out when that provider’s UserInfo claims are appropriate for the broker’s client: subject equality binds identity, while the omitted hash no longer binds the exact access-token/ID-token pair. Encoded UserInfo responses are limited to 64 KiB before decoding, including streaming/chunked responses. Redirects are refused rather than forwarding access tokens. The same protections apply when legacy <code>user_info.enabled</code> is true; enabling it now requires a successful current response and never falls back after missing credentials, an outage or a mismatch. This is a deliberate security-related behavior change.</p>
+<p>The projector returns typed <code>Missing</code>, <code>WrongType</code>, <code>NotAToken</code>, <code>TooMany</code>, <code>Stale</code>, <code>Unavailable</code> or <code>Evaluation</code> refusals. Logs contain bounded kind/output/type/reason metadata, counts/limits, namespace and as-of time; claim values and evaluator messages are excluded. Clients receive generic authorization failure. <code>nats_iam_broker_user_projection_errors_total{idp,kind}</code> counts refusals during projection. <code>ProjectionError</code> supplies structured namespace/as-of, count/max, reason and found-type fields without embedding claim values. Metrics may be registered with <code>metrics.NewWithRegisterer</code> for isolated broker instances.</p>
+</section>
+<section id="device-proof-and-registry" class="level2">
+<h2 class="anchored" data-anchor-id="device-proof-and-registry">Device proof and registry</h2>
+<p>Device proof is available starting with broker v1.9.0. It verifies that the connecting client holds a device key. To require enrollment, grant application permissions only when a projection emits an enrolled-device tag.</p>
+<p>Add <code>device</code> to the global or per-IdP projection to verify device proof. For example, this projection reserves the <code>device</code> tag for enrolled devices and emits an <code>unenrolled</code> tag for proven devices awaiting enrollment.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rbac</span><span class="kw">:</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">user_projection</span><span class="kw">:</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> id_token.sub</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">max_claims_age</span><span class="kw">:</span><span class="at"> 1h</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">device</span><span class="kw">:</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">required</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">registry</span><span class="kw">:</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">bucket</span><span class="kw">:</span><span class="at"> DEVICES</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">api_prefix</span><span class="kw">:</span><span class="at"> </span><span class="st">"$JS.users.API"</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">timeout</span><span class="kw">:</span><span class="at"> 1s</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">tags</span><span class="kw">:</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">key</span><span class="kw">:</span><span class="at"> device</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">values</span><span class="kw">:</span><span class="at"> </span><span class="st">'device.status == "enrolled" ? [device.id] : nil'</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">max_values</span><span class="kw">:</span><span class="at"> </span><span class="dv">1</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">key</span><span class="kw">:</span><span class="at"> unenrolled</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">values</span><span class="kw">:</span><span class="at"> </span><span class="st">'device.status != "enrolled" ? [device.id] : nil'</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">max_values</span><span class="kw">:</span><span class="at"> </span><span class="dv">1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The client sends <code>device_key</code> and <code>device_sig</code> alongside <code>id_token</code> in the JSON token request before <code>CONNECT</code>. Include <code>access_token</code> if the provider or projection requires UserInfo. Encode the device key and signature as unpadded base64url. The key is the 32-byte raw Ed25519 public key. The 64-byte signature covers the UTF-8 bytes of <code>nats-iam-broker/device/v1</code>, an LF byte, and the nonce exactly as sent in <code>INFO</code>. The sentinel must also sign the server nonce with its NATS JWT credentials or nkey so the server includes it in the authorization request.</p>
+<ol type="1">
+<li>The broker evaluates the projected identity name after verifying the ID token and fetching any required UserInfo.</li>
+<li>It validates the proof against the server-vouched nonce. The device id is the first 16 bytes of SHA-256 of the raw public key, encoded as 32 lowercase hex characters.</li>
+<li>If configured, it reads the registry on each proven admission using the stream leader. The key is <code>&lt;identity&gt;.&lt;device&gt;</code>, where <code>&lt;identity&gt;</code> is the first 16 bytes of SHA-256 of the projected name in lowercase hex and <code>&lt;device&gt;</code> is the device id.</li>
+<li>The broker supplies the verified device facts to the projection. Bindings and templates receive the tags emitted by the rules. The audit event includes <code>device</code> and, if present, <code>device_status</code>.</li>
+</ol>
+<p>Registry values are JSON objects with a <code>status</code> of <code>pending</code>, <code>enrolled</code>, or <code>revoked</code>. An absent record or delete/purge marker yields <code>new</code>. A revoked device is refused before projection rules run. An unavailable registry or malformed reply also refuses admission. The broker reads the bucket and application code writes it. To revoke an already connected device promptly, write <code>revoked</code>, close the identity’s active connections, and repeat after the auth callout timeout. Other devices can reconnect.</p>
+<p>Use <code>device.required: true</code> to refuse clients that omit proof. With the default <code>false</code>, a client that omits both proof fields has no device facts. Optional tag rules that emit <code>[device.id]</code> should guard on <code>device.id != nil</code>. Malformed or invalid proof is always refused when the projection enables device proof. Without a registry, proof supplies <code>device.id</code> and leaves <code>device.status</code> absent. Device proof does not change the credential’s expiry.</p>
+<p>The registry timeout defaults to 1s and accepts 1ms through 10s. Keep it shorter than the server’s auth callout timeout. The broker publishes only to the configured prefix’s <code>STREAM.MSG.GET.KV_&lt;bucket&gt;</code> subject for the lookup. For a cross-account bucket, export that one service subject and import it under the chosen prefix in the broker account. The default prefix is <code>$JS.API</code>. Each broker accepts up to 32 concurrent auth requests and reserves capacity for other logins by limiting concurrent registry reads to eight. Requests above either limit receive an immediate refusal.</p>
+<p>With nats.go, wrap the sentinel’s <code>SignatureCB</code> and use <code>TokenHandler</code> to supply the token request. nats.go v1.56.0 invokes the signature callback before reading the token for each CONNECT. Keep the token state local to each connection.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode go code-with-copy"><code class="sourceCode go"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> tokenRequest <span class="dt">string</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>proof <span class="op">:=</span> <span class="kw">func</span><span class="op">(</span>o <span class="op">*</span>nats<span class="op">.</span>Options<span class="op">)</span> <span class="dt">error</span> <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    signSentinel <span class="op">:=</span> o<span class="op">.</span>SignatureCB</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    o<span class="op">.</span>SignatureCB <span class="op">=</span> <span class="kw">func</span><span class="op">(</span>nonce <span class="op">[]</span><span class="dt">byte</span><span class="op">)</span> <span class="op">([]</span><span class="dt">byte</span><span class="op">,</span> <span class="dt">error</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        payload <span class="op">:=</span> <span class="bu">append</span><span class="op">([]</span><span class="dt">byte</span><span class="op">(</span><span class="st">"nats-iam-broker/device/v1</span><span class="ch">\n</span><span class="st">"</span><span class="op">),</span> nonce<span class="op">...)</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        data<span class="op">,</span> err <span class="op">:=</span> json<span class="op">.</span>Marshal<span class="op">(</span><span class="kw">map</span><span class="op">[</span><span class="dt">string</span><span class="op">]</span><span class="dt">string</span><span class="op">{</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>            <span class="st">"id_token"</span><span class="op">:</span> idToken<span class="op">,</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">"device_key"</span><span class="op">:</span> base64<span class="op">.</span>RawURLEncoding<span class="op">.</span>EncodeToString<span class="op">(</span>publicKey<span class="op">),</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>            <span class="st">"device_sig"</span><span class="op">:</span> base64<span class="op">.</span>RawURLEncoding<span class="op">.</span>EncodeToString<span class="op">(</span>ed25519<span class="op">.</span>Sign<span class="op">(</span>privateKey<span class="op">,</span> payload<span class="op">)),</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        <span class="op">})</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> err <span class="op">!=</span> <span class="ot">nil</span> <span class="op">{</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="ot">nil</span><span class="op">,</span> err</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        tokenRequest <span class="op">=</span> <span class="dt">string</span><span class="op">(</span>data<span class="op">)</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> signSentinel<span class="op">(</span>nonce<span class="op">)</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> nats<span class="op">.</span>TokenHandler<span class="op">(</span><span class="kw">func</span><span class="op">()</span> <span class="dt">string</span> <span class="op">{</span> <span class="cf">return</span> tokenRequest <span class="op">})(</span>o<span class="op">)</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>nc<span class="op">,</span> err <span class="op">:=</span> nats<span class="op">.</span>Connect<span class="op">(</span>url<span class="op">,</span> nats<span class="op">.</span>UserCredentials<span class="op">(</span>credsFile<span class="op">),</span> proof<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="bindings-templates-and-issuance" class="level2">
+<h2 class="anchored" data-anchor-id="bindings-templates-and-issuance">Bindings, templates and issuance</h2>
+<p>Role expressions see <code>user</code>, for example <code>'"waiter" in user.tags.role'</code>. Go templates see <code>.user</code>, for example <code>cmd.*.{{ .user.name }}.*</code>. A raw claim named <code>user</code> cannot populate or shadow this reserved name in either context, including on providers without an active projection. Those providers can still use legacy bindings on other claim names; a raw <code>user</code> object never satisfies a projection-based binding or template. It remains available to projection expressions under its input namespace. Projected issuance removes the old free-text audit tag; the audit event includes <code>authorized_user</code> in addition to existing fields.</p>
+<p>Add <code>scoped: true</code> under a <code>rbac.user_accounts</code> entry to emit zero <code>UserPermissionLimits</code>. Also provide <code>account_jwt</code> (the signed account JWT, optionally loaded with the existing <code>readFile</code> config function) and <code>operator_public_key</code> (the independently pinned operator signer). The broker verifies the artifact’s signature, validity, account identity and operator signer, and requires an actual user scope for the configured signing key. An unscoped signer, absent artifact or mismatched pin refuses configuration. Do not derive the trusted pin from the untrusted JWT. Deploy this same account artifact to the NATS resolver; the broker cannot attest a remote resolver’s current state. Expiry remains outside the permission-limit object.</p>
+<p>Scoped configurations require <code>service.account.xkey_seed</code> to be a curve key, a projection for every configured IdP, and no <code>skip_audience_validation</code>. All bindings to scoped accounts must omit resource limits. Referenced roles must exist and omit permissions and limits. Reachability is conservative: arbitrary match expressions are not used to excuse an IdP from these requirements.</p>
+<p>The embedded-server integration tests exercise real scoped issuance, projected matching, forged author/table/role refusals, signed subject protection from mapping, current UserInfo on reconnect and the consumer isolation policy below. See the <a href="https://github.com/jr200-labs/nats-iam-broker/blob/master/docs/design/user-projection-work-tracker.md">work tracker</a> for the verification record and deployment assumptions.</p>
+</section>
+<section id="consumer-ownership-and-inbox-isolation" class="level2">
+<h2 class="anchored" data-anchor-id="consumer-ownership-and-inbox-isolation">Consumer ownership and inbox isolation</h2>
+<p>The pull-consumer template ties the APIs, acknowledgements, and reply subscriptions to the enrolled device and projected name.</p>
+<pre class="text"><code>pub.allow  $JS.API.CONSUMER.CREATE.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}.{{tag(read)}}.&gt;
+           $JS.API.CONSUMER.INFO.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}
+           $JS.API.CONSUMER.MSG.NEXT.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}
+           $JS.API.CONSUMER.DELETE.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}
+           $JS.ACK.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}.&gt;
+           $JS.ACK.*.*.{{tag(read)}}.READ-{{tag(device)}}-{{name()}}.&gt;
+sub.allow  _INBOX.{{name()}}.{{tag(device)}}.&gt;</code></pre>
+<p>This example assumes each table’s stream and subject prefix are named after that table. Configure the client inbox prefix as <code>_INBOX.&lt;projected-name&gt;.&lt;device-id&gt;</code> (for Go, <code>nats.CustomInboxPrefix</code>) and use <code>READ-&lt;device-id&gt;-&lt;projected-name&gt;</code> as the consumer name. Each enrolled device of the identity has its own consumer and reply inbox. A digest-based projected name also keeps the resulting consumer name within the NATS length limit. The two acknowledgement rules accommodate the standard and domain/account-prefixed formats; deployment acceptance must use the server’s actual format and topology.</p>
+<p>The device integration test creates, reads and deletes each enrolled device’s consumer and checks cross-device permission refusals. The original projection integration test creates and reads both granted streams and acknowledges deliveries. It refuses cross-user consumer creation, updates, deletion and pulls, another user’s acknowledgement subject and inbox subscription, and an ungranted table. It also verifies that the server rejects an allowed API subject whose payload names a different consumer. No permission to create an unfiltered consumer is granted.</p>
+</section>
+<section id="legacy-migration-and-compatibility" class="level2">
+<h2 class="anchored" data-anchor-id="legacy-migration-and-compatibility">Legacy migration and compatibility</h2>
+<p><code>user_info.enabled: true</code> now means required current claims. Clients that previously omitted the access token must send it; provider outages refuse new connections. Disable this setting only if using the older ID-token snapshot is an intentional policy. Projection rules referencing UserInfo require it independently of this setting.</p>
+<p><code>clock_skew</code> tolerates future issuance within the configured allowance. It never extends <code>exp</code>: exact expiry and already-expired tokens are refused. Minted expiry uses the original signed ID-token expiry even if mapping or UserInfo supplies another <code>exp</code>.</p>
+<p>Rendered permissions are validated before minting, including queue-subscription syntax, empty tokens, whitespace, unresolved templates and misplaced wildcards. Intentional valid wildcard grants are preserved. Consequently this syntax check alone cannot prevent a raw claim equal to <code>&gt;</code> from widening a syntactically valid legacy permission; migrate permission templates to <code>.user</code> fields for that guarantee.</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>nats-iam-broker nats-iam-broker-v1.9.0-3-gb1eb1b6 - MIT License</p>
+<div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/jr200-labs/nats-iam-broker/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li><li><a href="https://github.com/jr200-labs/nats-iam-broker/blob/main/user-projection.qmd" class="toc-action"><i class="bi empty"></i>View source</a></li></ul></div></div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

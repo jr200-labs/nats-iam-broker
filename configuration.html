@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-946f7c952a58491b21df8522b04a0fb4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-aec94e3b50ed2f270059b3b498a572b6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -164,6 +164,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
+  <li class="nav-item">
+    <a class="nav-link" href="./user-projection.html"> 
+<span class="menu-text">User Projection &amp; Devices</span></a>
+  </li>  
   <li class="nav-item">
     <a class="nav-link" href="./metrics.html"> 
 <span class="menu-text">Metrics</span></a>
@@ -253,6 +257,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
       </ul>
   </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./user-projection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">User Projection &amp; Devices</span></a>
+  </div>
+</li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./metrics.html" class="sidebar-item-text sidebar-link">
@@ -537,7 +547,7 @@ Important
 <tr class="even">
 <td><code>service.version</code></td>
 <td><code>string</code></td>
-<td>Version of deployed micro-service instance (required, semver)</td>
+<td>Optional semver fallback. The broker resolves its runtime version from <code>IAM_SERVICE_VERSION</code>, the build version, this field, then <code>dev</code>, in that order.</td>
 </tr>
 <tr class="odd">
 <td><code>service.description</code></td>
@@ -701,18 +711,9 @@ Important
 <td><code>duration</code></td>
 <td>Maximum duration of idp token from <em>now</em></td>
 </tr>
-<tr class="even">
-<td><code>idp[].token_bounds.min</code></td>
-<td><code>duration</code></td>
-<td>Per-IDP override for minted JWT minimum lifetime</td>
-</tr>
-<tr class="odd">
-<td><code>idp[].token_bounds.max</code></td>
-<td><code>duration</code></td>
-<td>Per-IDP override for minted JWT maximum lifetime</td>
-</tr>
 </tbody>
 </table>
+<p>Use <code>idp[].validation.token_bounds</code> to reject upstream tokens outside the configured remaining lifetime. The separate <code>idp[].token_bounds</code> field is accepted by the schema and has no effect on minted JWT expiry.</p>
 </section>
 <section id="sec-token-expiry" class="level2">
 <h2 class="anchored" data-anchor-id="sec-token-expiry">Token Expiry</h2>
@@ -742,6 +743,7 @@ Note
 </section>
 <section id="rbac-configuration" class="level2">
 <h2 class="anchored" data-anchor-id="rbac-configuration">RBAC Configuration</h2>
+<p>See <a href="./user-projection.html">User Projection &amp; Devices</a> for verified claim mapping and scoped issuance, and <a href="./user-projection.html#device-proof-and-registry">Device proof and registry</a> for client and registry setup.</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -881,37 +883,43 @@ Note
 <td>Set of roles (from <code>rbac.roles</code>) whose permissions and limits are assigned to the NATS JWT</td>
 </tr>
 <tr class="even">
+<td><code>rbac.role_binding[i].limits</code></td>
+<td><code>object</code></td>
+<td>Optional resource ceilings for the selected binding. Supports <code>subs</code> (subscriptions), <code>data</code> (total bytes), and <code>payload</code> (bytes per message).</td>
+</tr>
+<tr class="odd">
 <td><code>rbac.role_binding[i].token_max_expiration</code></td>
 <td><code>duration</code></td>
 <td>Override token max expiry for this binding. Overrides <code>rbac.token_max_expiration</code>.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>rbac.role_binding[i].match</code></td>
 <td><code>[]Match</code></td>
 <td>List of criteria that must be met in the IdP JWT for this binding to be considered</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>rbac.role_binding[i].match[j].claim</code></td>
 <td><code>string</code></td>
 <td>Name of an IdP JWT claim to match on (e.g., “email”, “groups”). Required if <code>permission</code> and <code>expr</code> are not set.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>rbac.role_binding[i].match[j].value</code></td>
 <td><code>string</code></td>
 <td>The value the corresponding IdP JWT claim must have. Required if <code>claim</code> is set.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>rbac.role_binding[i].match[j].permission</code></td>
 <td><code>string</code></td>
 <td>A permission string required in the IdP JWT’s <code>permissions</code> claim. Required if <code>claim</code> and <code>expr</code> are not set.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>rbac.role_binding[i].match[j].expr</code></td>
 <td><code>string</code></td>
 <td>A boolean expression evaluated against all available claims using <a href="https://github.com/expr-lang/expr">expr-lang/expr</a>. See <a href="./role-binding.html">Role Binding &amp; Matching</a>.</td>
 </tr>
 </tbody>
 </table>
+<p>For each resource, the broker applies the lowest finite ceiling across the selected binding and its roles. Unset values and <code>-1</code> add no ceiling. Explicit <code>0</code> is a ceiling, and values below <code>-1</code> are rejected. With scoped issuance, set resource limits on the signing key template. Scoped bindings and their roles must omit limits.</p>
 
 
 </section>
@@ -1400,7 +1408,7 @@ Note
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p>nats-iam-broker nats-iam-broker-v1.8.2-13-gee3d702 - MIT License</p>
+<p>nats-iam-broker nats-iam-broker-v1.9.0-3-gb1eb1b6 - MIT License</p>
 <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/jr200-labs/nats-iam-broker/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li><li><a href="https://github.com/jr200-labs/nats-iam-broker/blob/main/configuration.qmd" class="toc-action"><i class="bi empty"></i>View source</a></li></ul></div></div>
     <div class="nav-footer-right">
       &nbsp;

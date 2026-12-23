@@ -30,7 +30,7 @@ permissions:
   packages: read
 jobs:
   renovate:
-    uses: jr200-labs/github-action-templates/.github/workflows/renovate.yaml@master
+    uses: jr200-labs/github-action-templates/.github/workflows/renovate.yaml@shared-v0.1.162
     with:
       runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}
       renovate-image: ${{ vars.RENOVATE_IMAGE }}

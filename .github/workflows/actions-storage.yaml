@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   cleanup:
-    uses: jr200-labs/github-action-templates/.github/workflows/cleanup_actions_artifacts.yaml@master
+    uses: jr200-labs/github-action-templates/.github/workflows/cleanup_actions_artifacts.yaml@shared-v0.1.162
     with:
       apply: ${{ github.event_name == 'schedule' || inputs.apply }}
       runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}

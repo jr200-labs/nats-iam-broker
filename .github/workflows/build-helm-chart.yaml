@@ -10,6 +10,11 @@ run-name: ${{ github.event.client_payload['release-tag'] || format('{0} by @{1}'
 #   - secrets.CHARTS_WRITE_TOKEN (PAT with contents:write on that repo)
 
 on:
+  workflow_call:
+    inputs:
+      release:
+        required: true
+        type: string
   repository_dispatch:
     types: [release-published]
   workflow_dispatch:
@@ -29,33 +34,39 @@ permissions:
   contents: read
 
 jobs:
-  configure:
-    uses: jr200-labs/github-action-templates/.github/workflows/preconfigure.yaml@master
+  release-inline:
+    if: inputs.release != '' && fromJSON(inputs.release).inline
+    permissions:
+      contents: write
+    uses: jr200-labs/github-action-templates/.github/workflows/build_helm_chart.yaml@shared-v0.1.162
     with:
-      event_name: ${{ toJson(github.event_name) }}
-      event: ${{ toJson(github.event) }}
+      inline-release: ${{ inputs.release }}
+      checkout-ref: ${{ fromJSON(inputs.release).sha }}
+      chart_repo: ${{ vars.HELM_CHART_REPO }}
       runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}
+    secrets:
+      charts_write_token: ${{ secrets.CHARTS_WRITE_TOKEN }}
 
   main:
-    needs: configure
-    uses: jr200-labs/github-action-templates/.github/workflows/build_helm_chart.yaml@master
+    if: inputs.release == '' || !fromJSON(inputs.release).inline
+    uses: jr200-labs/github-action-templates/.github/workflows/build_helm_chart.yaml@shared-v0.1.162
     with:
-      checkout-ref: ${{ fromJson(needs.configure.outputs.context).checkout-ref }}
+      checkout-ref: ${{ fromJSON(inputs.release || '{}').sha || github.event.client_payload.checkout-ref || inputs.checkout-ref }}
       chart_repo: ${{ vars.HELM_CHART_REPO }}
       runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}
     secrets:
       charts_write_token: ${{ secrets.CHARTS_WRITE_TOKEN }}
 
   notify-renovate:
-    needs: [configure, main]
+    needs: [main]
     if: github.event_name == 'repository_dispatch'
-    uses: jr200-labs/github-action-templates/.github/workflows/notify_artifact_published.yaml@master
+    uses: jr200-labs/github-action-templates/.github/workflows/notify_artifact_published.yaml@shared-v0.1.162
     with:
-      checkout-ref: ${{ fromJson(needs.configure.outputs.context).checkout-ref }}
+      checkout-ref: ${{ github.event.client_payload.checkout-ref }}
       publisher: helm
-      component: ${{ fromJson(needs.configure.outputs.context).component || '.' }}
-      version: ${{ fromJson(needs.configure.outputs.context).tag }}
-      source-sha: ${{ fromJson(needs.configure.outputs.context).sha || '' }}
+      component: ${{ github.event.client_payload.component || '.' }}
+      version: ${{ github.event.client_payload.tag }}
+      source-sha: ${{ github.event.client_payload.sha || '' }}
       dispatch-client-id: ${{ vars.RENOVATE_DISPATCH_CLIENT_ID || vars.INTEGRATION_CLIENT_ID }}
       runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}
     secrets:

@@ -4,7 +4,9 @@ FROM golang:${GOVERSION}-alpine AS builder
 ARG BUILD_ARCH
 ARG BUILD_OS
 
-RUN apk update && apk add --no-cache git bash curl jq make
+# Use the maintained package revisions from the base image.
+# hadolint ignore=DL3018
+RUN apk add --no-cache git bash curl jq make
 
 WORKDIR /usr/src/app
 
@@ -23,6 +25,8 @@ FROM alpine:3
 LABEL org.opencontainers.image.source="https://github.com/jr200-labs/nats-iam-broker"
 LABEL org.opencontainers.image.description="nats-iam-broker runtime stage"
 
+# Use the maintained package revisions from the base image.
+# hadolint ignore=DL3018
 RUN apk add --no-cache bash ca-certificates jq && \
     addgroup -S appgroup && adduser -S appuser -G appgroup
 
@@ -36,6 +40,6 @@ COPY --from=builder /usr/local/bin/nats-iam-broker /usr/local/bin/nats-iam-broke
 USER appuser
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD ["nats-iam-broker", "version"] || exit 1
+    CMD ["nats-iam-broker", "version"]
 
 ENTRYPOINT ["/docker-entrypoint.sh"]

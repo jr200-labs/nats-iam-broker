@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   ci:
-    uses: jr200-labs/github-action-templates/.github/workflows/ci_go.yaml@shared-v0.1.162
+    uses: jr200-labs/github-action-templates/.github/workflows/ci_go.yaml@org-channel-2
     with:
       runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}
       shared-pr-lint: true

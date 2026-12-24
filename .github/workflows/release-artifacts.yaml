@@ -31,7 +31,7 @@ jobs:
     needs: [docker, helm]
     permissions:
       contents: write
-    uses: jr200-labs/github-action-templates/.github/workflows/finish_release.yaml@shared-v0.1.162
+    uses: jr200-labs/github-action-templates/.github/workflows/finish_release.yaml@org-channel-2
     with:
       results: ${{ toJSON(needs) }}
       release: ${{ inputs.release }}

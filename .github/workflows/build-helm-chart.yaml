@@ -38,7 +38,7 @@ jobs:
     if: inputs.release != '' && fromJSON(inputs.release).inline
     permissions:
       contents: write
-    uses: jr200-labs/github-action-templates/.github/workflows/build_helm_chart.yaml@shared-v0.1.162
+    uses: jr200-labs/github-action-templates/.github/workflows/build_helm_chart.yaml@org-channel-2
     with:
       inline-release: ${{ inputs.release }}
       checkout-ref: ${{ fromJSON(inputs.release).sha }}
@@ -49,7 +49,7 @@ jobs:
 
   main:
     if: inputs.release == '' || !fromJSON(inputs.release).inline
-    uses: jr200-labs/github-action-templates/.github/workflows/build_helm_chart.yaml@shared-v0.1.162
+    uses: jr200-labs/github-action-templates/.github/workflows/build_helm_chart.yaml@org-channel-2
     with:
       checkout-ref: ${{ fromJSON(inputs.release || '{}').sha || github.event.client_payload.checkout-ref || inputs.checkout-ref }}
       chart_repo: ${{ vars.HELM_CHART_REPO }}
@@ -60,7 +60,7 @@ jobs:
   notify-renovate:
     needs: [main]
     if: github.event_name == 'repository_dispatch'
-    uses: jr200-labs/github-action-templates/.github/workflows/notify_artifact_published.yaml@shared-v0.1.162
+    uses: jr200-labs/github-action-templates/.github/workflows/notify_artifact_published.yaml@org-channel-2
     with:
       checkout-ref: ${{ github.event.client_payload.checkout-ref }}
       publisher: helm

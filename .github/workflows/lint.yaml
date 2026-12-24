@@ -16,6 +16,6 @@ concurrency:
 
 jobs:
   commitlint:
-    uses: jr200-labs/github-action-templates/.github/workflows/lint_commits.yaml@shared-v0.1.162
+    uses: jr200-labs/github-action-templates/.github/workflows/lint_commits.yaml@org-channel-2
     with:
       runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}

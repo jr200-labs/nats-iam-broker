@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   publish-quarto-docs:
-    uses: jr200-labs/github-action-templates/.github/workflows/build_quarto_docs.yaml@shared-v0.1.162
+    uses: jr200-labs/github-action-templates/.github/workflows/build_quarto_docs.yaml@org-channel-2
     with:
       checkout-ref: ${{ github.ref }}
       site-path: docs

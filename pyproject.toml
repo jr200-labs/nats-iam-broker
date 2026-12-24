@@ -3,5 +3,5 @@ name = "nats-iam-broker"
 version = "1.9.0"
 requires-python = ">=3.15.3"
 dependencies = [
-    "quarto-cli>=1.11.9",
+    "quarto-cli>=1.11.10",
 ]

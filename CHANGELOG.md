@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.1](https://github.com/jr200-labs/nats-iam-broker/compare/v1.9.0...v1.9.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jr200-labs/github-action-templates to shared-v0.1.147 ([#173](https://github.com/jr200-labs/nats-iam-broker/issues/173)) ([7695679](https://github.com/jr200-labs/nats-iam-broker/commit/7695679c654bded0b2f6e798f11beff4d1df5da1))
+* **deps:** update peter-evans/create-pull-request action to v8.1.4 ([#172](https://github.com/jr200-labs/nats-iam-broker/issues/172)) ([e7c0f1f](https://github.com/jr200-labs/nats-iam-broker/commit/e7c0f1f9366a3a501ab7bacf1f5f9dff65d06295))
+
 ## [1.9.0](https://github.com/jr200-labs/nats-iam-broker/compare/v1.8.2...v1.9.0) (2026-12-16)
 
 

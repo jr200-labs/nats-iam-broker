@@ -106,7 +106,7 @@ jobs:
       # mikefarah/yq action doesn't put the binary on PATH — that
       # action is a docker container action for running yq commands.
       - name: Resolve approved repository storage
-        uses: jr200-labs/github-action-templates/actions/resolve-storage-policy@shared-v0.1.164
+        uses: jr200-labs/github-action-templates/actions/resolve-storage-policy@org-channel-2
         with:
           local-only: ${{ vars.GAT_MANAGED_CACHE == 'true' || vars.DOCKER_STAGING_OIDC_REGISTRY != '' }}
       - id: gen
@@ -146,7 +146,7 @@ jobs:
       - name: Promote verified release images
         id: promote
         if: inputs.release != '' || github.event_name == 'repository_dispatch'
-        uses: jr200-labs/github-action-templates/actions/promote-docker-candidate@shared-v0.1.164
+        uses: jr200-labs/github-action-templates/actions/promote-docker-candidate@org-channel-2
         with:
           staging-password: ${{ runner.environment == 'self-hosted' && secrets.DOCKER_STAGING_READ_PASSWORD || '' }}
         env:
@@ -163,7 +163,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.discover-images.outputs.matrix) }}
-    uses: jr200-labs/github-action-templates/.github/workflows/build_docker_image_multiplatform.yaml@shared-v0.1.164
+    uses: jr200-labs/github-action-templates/.github/workflows/build_docker_image_multiplatform.yaml@org-channel-2
     with:
       checkout-ref: ${{ fromJSON(inputs.release || '{}').sha || github.event.client_payload.checkout-ref || inputs.checkout-ref }}
       registry_name: ghcr.io
@@ -206,7 +206,7 @@ jobs:
   notify-renovate:
     needs: [main]
     if: github.event_name == 'repository_dispatch'
-    uses: jr200-labs/github-action-templates/.github/workflows/notify_artifact_published.yaml@shared-v0.1.164
+    uses: jr200-labs/github-action-templates/.github/workflows/notify_artifact_published.yaml@org-channel-2
     with:
       checkout-ref: ${{ github.event.client_payload.checkout-ref }}
       publisher: docker

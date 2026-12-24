@@ -10,4 +10,5 @@ workflows:
   - quarto-docs
   - helm-chart
   - release
-caller-ref: shared-v0.1.164
+caller-ref: shared-v0.1.171
+docker-use-channel: true

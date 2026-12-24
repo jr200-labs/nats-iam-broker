@@ -17,73 +17,36 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  actions: read
+  packages: write
+  id-token: write
 
 jobs:
   release:
-    uses: jr200-labs/github-action-templates/.github/workflows/release_please.yaml@master
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: jr200-labs/github-action-templates/.github/workflows/release_please.yaml@org-channel-2
     with:
       target-branch: master
       runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}
     secrets:
       app_private_key: ${{ secrets.INTEGRATION_APP_PRIVATE_KEY }}
 
-  # Single fan-out point. Always fires when a release is cut; each
-  # artifact-publishing workflow (build-docker-image.yaml, etc.)
-  # listens on the same `release-published` event type. Repos without
-  # any artifact workflows: the dispatch is a no-op. Repos with one or
-  # more: each runs in parallel, independently.
-  dispatch-release-published:
+  artifacts:
+    permissions:
+      contents: write
+      packages: write
+      actions: read
+      pull-requests: read
+      id-token: write
     needs: release
-    if: needs.release.outputs.release_created == 'true'
+    if: needs.release.outputs.release_created == 'true' && needs.release.outputs.promoted != 'true'
     strategy:
       fail-fast: false
       matrix:
         release: ${{ fromJSON(needs.release.outputs.releases) }}
-    runs-on: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}
-    steps:
-      - name: Mint app token
-        id: app-token
-        uses: actions/create-github-app-token@v3.4.0
-        with:
-          client-id: ${{ vars.INTEGRATION_CLIENT_ID }}
-          private-key: ${{ secrets.INTEGRATION_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-      - name: Dispatch release-published
-        uses: peter-evans/repository-dispatch@v4
-        with:
-          token: ${{ steps.app-token.outputs.token }}
-          event-type: release-published
-          client-payload: |-
-            {
-              "ref": "refs/tags/${{ matrix.release.tag_name }}",
-              "sha": "${{ matrix.release.sha }}",
-              "tag": "v${{ matrix.release.version }}",
-              "release-tag": "${{ matrix.release.tag_name }}",
-              "release-id": ${{ matrix.release.release_id }},
-              "component": "${{ matrix.release.component }}",
-              "path": "${{ matrix.release.path }}",
-              "checkout-ref": "${{ matrix.release.tag_name }}"
-            }
-
-  # Go modules are published by their release tag, so they do not have a
-  # separate registry-publish workflow to provide the completion signal.
-  # Repositories opt in with publisher: release entries in artifacts.yaml.
-  notify-renovate-for-release-artifacts:
-    needs: release
-    if: needs.release.outputs.release_created == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        release: ${{ fromJSON(needs.release.outputs.releases) }}
-    uses: jr200-labs/github-action-templates/.github/workflows/notify_artifact_published.yaml@master
+    uses: ./.github/workflows/release-artifacts.yaml
     with:
-      checkout-ref: ${{ matrix.release.tag_name }}
-      publisher: release
-      component: ${{ matrix.release.component }}
-      version: v${{ matrix.release.version }}
-      source-sha: ${{ matrix.release.sha }}
-      dispatch-client-id: ${{ vars.RENOVATE_DISPATCH_CLIENT_ID || vars.INTEGRATION_CLIENT_ID }}
-      runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}
-    secrets:
-      dispatch_app_private_key: ${{ secrets.RENOVATE_DISPATCH_APP_PRIVATE_KEY }}
-      integration_app_private_key: ${{ secrets.INTEGRATION_APP_PRIVATE_KEY }}
+      release: ${{ toJSON(matrix.release) }}
+    secrets: inherit

@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   cleanup:
-    uses: jr200-labs/github-action-templates/.github/workflows/cleanup_release_assets.yaml@master
+    uses: jr200-labs/github-action-templates/.github/workflows/cleanup_release_assets.yaml@org-channel-2
     with:
       apply: ${{ github.event_name == 'schedule' || inputs.apply }}
       runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}

@@ -1,0 +1,41 @@
+# GENERATED/SHARED WORKFLOW: copied into consuming repos by sync-shared.
+# Sync retains installed publishers and sets the notification job's dependencies.
+name: release-artifacts
+on:
+  workflow_call:
+    inputs:
+      release:
+        required: true
+        type: string
+permissions:
+  contents: write
+  packages: write
+  actions: read
+  pull-requests: read
+  id-token: write
+jobs:
+  docker:
+    if: contains(fromJSON(inputs.release).publishers, 'docker')
+    uses: ./.github/workflows/build-docker-image.yaml
+    with:
+      release: ${{ inputs.release }}
+    secrets: inherit
+  helm:
+    if: contains(fromJSON(inputs.release).publishers, 'helm')
+    uses: ./.github/workflows/build-helm-chart.yaml
+    with:
+      release: ${{ inputs.release }}
+    secrets: inherit
+  finish:
+    if: ${{ !cancelled() && !failure() && !fromJSON(inputs.release).inline }}
+    needs: [docker, helm]
+    permissions:
+      contents: write
+    uses: jr200-labs/github-action-templates/.github/workflows/finish_release.yaml@org-channel-2
+    with:
+      results: ${{ toJSON(needs) }}
+      release: ${{ inputs.release }}
+      runner: ${{ fromJSON(vars.RUNNER_PROFILES)[vars.RUNNER_PROFILE].default }}
+    secrets:
+      dispatch_app_private_key: ${{ secrets.RENOVATE_DISPATCH_APP_PRIVATE_KEY }}
+      integration_app_private_key: ${{ secrets.INTEGRATION_APP_PRIVATE_KEY }}
